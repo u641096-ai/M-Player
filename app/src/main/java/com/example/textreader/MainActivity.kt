@@ -1,29 +1,25 @@
 package com.example.textreader
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.text.Layout
-import android.text.StaticLayout
 import android.util.TypedValue
-import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,9 +34,10 @@ import java.nio.charset.Charset
 class MainActivity : AppCompatActivity() {
 
     private lateinit var topBar: LinearLayout
+    private lateinit var searchBar: LinearLayout
     private lateinit var homeView: FrameLayout
     private lateinit var viewerView: LinearLayout
-    private lateinit var settingsView: LinearLayout
+    private lateinit var settingsView: ScrollView
 
     private lateinit var btnHome: TextView
     private lateinit var btnFile: TextView
@@ -48,18 +45,33 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnClose: TextView
     private lateinit var btnSettings: TextView
 
+    private lateinit var etSearchQuery: EditText
+    private lateinit var tvSearchCount: TextView
+    private lateinit var btnGoMatch: TextView
+    private lateinit var btnCloseSearch: TextView
+
     private lateinit var lvFiles: ListView
     private lateinit var tvEmptyHome: TextView
+    private lateinit var scrollView: ScrollView
     private lateinit var tvContent: TextView
     private lateinit var tvPageInfo: TextView
 
-    private lateinit var tvBtnSizeLabel: TextView
-    private lateinit var tvBodySizeLabel: TextView
     private lateinit var btnSaveSettings: TextView
-    private lateinit var btnUiSizeDown: TextView
-    private lateinit var btnUiSizeUp: TextView
+    private lateinit var tvBoxHeightLabel: TextView
+    private lateinit var btnBoxHeightDown: TextView
+    private lateinit var btnBoxHeightUp: TextView
+    private lateinit var tvBtnTextSizeLabel: TextView
+    private lateinit var btnTextSizeDown: TextView
+    private lateinit var btnTextSizeUp: TextView
+    private lateinit var tvListTextSizeLabel: TextView
+    private lateinit var btnListSizeDown: TextView
+    private lateinit var btnListSizeUp: TextView
+    private lateinit var tvBodyTextSizeLabel: TextView
     private lateinit var btnBodySizeDown: TextView
     private lateinit var btnBodySizeUp: TextView
+    private lateinit var tvPageTextSizeLabel: TextView
+    private lateinit var btnPageSizeDown: TextView
+    private lateinit var btnPageSizeUp: TextView
 
     data class BookItem(val uri: String, val name: String)
 
@@ -70,15 +82,25 @@ class MainActivity : AppCompatActivity() {
     private var previousScreenBeforeSettings = "HOME"
 
     private var fullText = ""
-    private var pages: List<Pair<Int, Int>> = emptyList()
-    private var currentPage = 0
-    private var currentCharOffset = 0
     private var currentUriString = ""
+    private var currentCharOffset = 0
 
-    private var bodyFontSize = 20f
-    private var uiFontSize = 15f
-    private var tempBodyFontSize = 20f
-    private var tempUiFontSize = 15f
+    // 검색 결과 위치 목록
+    private val matchOffsets = mutableListOf<Int>()
+    private var currentMatchIdx = -1
+
+    // 5가지 설정 값
+    private var boxHeightDp = 40f
+    private var btnTextSizeSp = 15f
+    private var listTextSizeSp = 17f
+    private var bodyTextSizeSp = 20f
+    private var pageTextSizeSp = 14f
+
+    private var tempBoxHeight = 40f
+    private var tempBtnTextSize = 15f
+    private var tempListTextSize = 17f
+    private var tempBodyTextSize = 20f
+    private var tempPageTextSize = 14f
 
     private val prefs by lazy { getSharedPreferences("TextReaderPrefs", Context.MODE_PRIVATE) }
 
@@ -103,7 +125,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -112,7 +133,7 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         applyButtonBorders()
         loadSavedPreferences()
-        applyUiSizes(uiFontSize, bodyFontSize)
+        applyAllSizes()
         setupFileList()
         setupListeners()
 
@@ -125,7 +146,6 @@ class MainActivity : AppCompatActivity() {
             switchScreen("HOME")
         }
     }
-
     private fun createBoxDrawable(): GradientDrawable {
         return GradientDrawable().apply {
             setColor(Color.WHITE)
@@ -135,17 +155,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyButtonBorders() {
-        val boxButtons = listOf(
+        val boxViews = listOf(
             btnHome, btnFile, btnSearch, btnClose, btnSettings,
-            btnSaveSettings, btnUiSizeDown, btnUiSizeUp, btnBodySizeDown, btnBodySizeUp
+            etSearchQuery, btnGoMatch, btnCloseSearch,
+            btnSaveSettings,
+            btnBoxHeightDown, btnBoxHeightUp,
+            btnTextSizeDown, btnTextSizeUp,
+            btnListSizeDown, btnListSizeUp,
+            btnBodySizeDown, btnBodySizeUp,
+            btnPageSizeDown, btnPageSizeUp
         )
-        for (btn in boxButtons) {
-            btn.background = createBoxDrawable()
+        for (v in boxViews) {
+            v.background = createBoxDrawable()
         }
     }
 
     private fun bindViews() {
         topBar = findViewById(R.id.topBar)
+        searchBar = findViewById(R.id.searchBar)
         homeView = findViewById(R.id.homeView)
         viewerView = findViewById(R.id.viewerView)
         settingsView = findViewById(R.id.settingsView)
@@ -156,18 +183,33 @@ class MainActivity : AppCompatActivity() {
         btnClose = findViewById(R.id.btnClose)
         btnSettings = findViewById(R.id.btnSettings)
 
+        etSearchQuery = findViewById(R.id.etSearchQuery)
+        tvSearchCount = findViewById(R.id.tvSearchCount)
+        btnGoMatch = findViewById(R.id.btnGoMatch)
+        btnCloseSearch = findViewById(R.id.btnCloseSearch)
+
         lvFiles = findViewById(R.id.lvFiles)
         tvEmptyHome = findViewById(R.id.tvEmptyHome)
+        scrollView = findViewById(R.id.scrollView)
         tvContent = findViewById(R.id.tvContent)
         tvPageInfo = findViewById(R.id.tvPageInfo)
 
-        tvBtnSizeLabel = findViewById(R.id.tvBtnSizeLabel)
-        tvBodySizeLabel = findViewById(R.id.tvBodySizeLabel)
         btnSaveSettings = findViewById(R.id.btnSaveSettings)
-        btnUiSizeDown = findViewById(R.id.btnUiSizeDown)
-        btnUiSizeUp = findViewById(R.id.btnUiSizeUp)
+        tvBoxHeightLabel = findViewById(R.id.tvBoxHeightLabel)
+        btnBoxHeightDown = findViewById(R.id.btnBoxHeightDown)
+        btnBoxHeightUp = findViewById(R.id.btnBoxHeightUp)
+        tvBtnTextSizeLabel = findViewById(R.id.tvBtnTextSizeLabel)
+        btnTextSizeDown = findViewById(R.id.btnTextSizeDown)
+        btnTextSizeUp = findViewById(R.id.btnTextSizeUp)
+        tvListTextSizeLabel = findViewById(R.id.tvListTextSizeLabel)
+        btnListSizeDown = findViewById(R.id.btnListSizeDown)
+        btnListSizeUp = findViewById(R.id.btnListSizeUp)
+        tvBodyTextSizeLabel = findViewById(R.id.tvBodyTextSizeLabel)
         btnBodySizeDown = findViewById(R.id.btnBodySizeDown)
         btnBodySizeUp = findViewById(R.id.btnBodySizeUp)
+        tvPageTextSizeLabel = findViewById(R.id.tvPageTextSizeLabel)
+        btnPageSizeDown = findViewById(R.id.btnPageSizeDown)
+        btnPageSizeUp = findViewById(R.id.btnPageSizeUp)
     }
 
     private fun setupFileList() {
@@ -181,8 +223,8 @@ class MainActivity : AppCompatActivity() {
                 val savedOffset = prefs.getInt("offset_${item.uri}", 0)
                 val statusText = if (savedOffset > 0) " (읽는 중)" else ""
                 tv.text = "${item.name}$statusText"
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, uiFontSize)
-                val padV = dpToPx(uiFontSize * 0.65f)
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+                val padV = dpToPx(listTextSizeSp * 0.6f)
                 val padH = dpToPx(8f)
                 tv.setPadding(padH, padV, padH, padV)
                 return tv
@@ -195,14 +237,17 @@ class MainActivity : AppCompatActivity() {
             openBook(bookList[position].uri)
         }
     }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
         btnHome.setOnClickListener {
+            hideSearchBar()
             saveCurrentState()
             switchScreen("HOME")
         }
 
         btnFile.setOnClickListener {
+            hideSearchBar()
             openDocumentLauncher.launch(arrayOf("text/plain", "text/*"))
         }
 
@@ -210,7 +255,10 @@ class MainActivity : AppCompatActivity() {
             if (currentScreen != "VIEWER" || fullText.isEmpty()) {
                 Toast.makeText(this, "먼저 파일을 열어주세요.", Toast.LENGTH_SHORT).show()
             } else {
-                showSearchDialog()
+                searchBar.visibility = View.VISIBLE
+                etSearchQuery.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.showSoftInput(etSearchQuery, InputMethodManager.SHOW_IMPLICIT)
             }
         }
 
@@ -220,75 +268,168 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSettings.setOnClickListener {
+            hideSearchBar()
             if (currentScreen != "SETTINGS") {
                 previousScreenBeforeSettings = currentScreen
             }
-            tempUiFontSize = uiFontSize
-            tempBodyFontSize = bodyFontSize
+            tempBoxHeight = boxHeightDp
+            tempBtnTextSize = btnTextSizeSp
+            tempListTextSize = listTextSizeSp
+            tempBodyTextSize = bodyTextSizeSp
+            tempPageTextSize = pageTextSizeSp
             updateSettingsLabels()
             switchScreen("SETTINGS")
         }
 
-        btnUiSizeDown.setOnClickListener {
-            tempUiFontSize = (tempUiFontSize - 1f).coerceIn(11f, 26f)
+        // 검색 입력창에서 엔터(검색) 키 입력 시 개수 계산
+        etSearchQuery.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            ) {
+                performSearch()
+                true
+            } else {
+                false
+            }
+        }
+
+        // '바로가기' 클릭 시 검색 결과 순환 이동
+        btnGoMatch.setOnClickListener {
+            if (matchOffsets.isEmpty()) {
+                performSearch()
+            }
+            if (matchOffsets.isNotEmpty()) {
+                currentMatchIdx = (currentMatchIdx + 1) % matchOffsets.size
+                tvSearchCount.text = "${currentMatchIdx + 1}/${matchOffsets.size}"
+                scrollToOffset(matchOffsets[currentMatchIdx])
+            }
+        }
+
+        // '창닫기' 클릭 시 검색창 닫기
+        btnCloseSearch.setOnClickListener {
+            hideSearchBar()
+        }
+
+        // 5가지 설정 조절 버튼 리스너
+        btnBoxHeightDown.setOnClickListener {
+            tempBoxHeight = (tempBoxHeight - 2f).coerceIn(28f, 70f)
+            updateSettingsLabels()
+        }
+        btnBoxHeightUp.setOnClickListener {
+            tempBoxHeight = (tempBoxHeight + 2f).coerceIn(28f, 70f)
             updateSettingsLabels()
         }
 
-        btnUiSizeUp.setOnClickListener {
-            tempUiFontSize = (tempUiFontSize + 1f).coerceIn(11f, 26f)
+        btnTextSizeDown.setOnClickListener {
+            tempBtnTextSize = (tempBtnTextSize - 1f).coerceIn(10f, 26f)
+            updateSettingsLabels()
+        }
+        btnTextSizeUp.setOnClickListener {
+            tempBtnTextSize = (tempBtnTextSize + 1f).coerceIn(10f, 26f)
+            updateSettingsLabels()
+        }
+
+        btnListSizeDown.setOnClickListener {
+            tempListTextSize = (tempListTextSize - 1f).coerceIn(12f, 32f)
+            updateSettingsLabels()
+        }
+        btnListSizeUp.setOnClickListener {
+            tempListTextSize = (tempListTextSize + 1f).coerceIn(12f, 32f)
             updateSettingsLabels()
         }
 
         btnBodySizeDown.setOnClickListener {
-            tempBodyFontSize = (tempBodyFontSize - 2f).coerceIn(12f, 48f)
+            tempBodyTextSize = (tempBodyTextSize - 2f).coerceIn(12f, 48f)
+            updateSettingsLabels()
+        }
+        btnBodySizeUp.setOnClickListener {
+            tempBodyTextSize = (tempBodyTextSize + 2f).coerceIn(12f, 48f)
             updateSettingsLabels()
         }
 
-        btnBodySizeUp.setOnClickListener {
-            tempBodyFontSize = (tempBodyFontSize + 2f).coerceIn(12f, 48f)
+        btnPageSizeDown.setOnClickListener {
+            tempPageTextSize = (tempPageTextSize - 1f).coerceIn(10f, 26f)
+            updateSettingsLabels()
+        }
+        btnPageSizeUp.setOnClickListener {
+            tempPageTextSize = (tempPageTextSize + 1f).coerceIn(10f, 26f)
             updateSettingsLabels()
         }
 
         btnSaveSettings.setOnClickListener {
-            uiFontSize = tempUiFontSize
-            bodyFontSize = tempBodyFontSize
+            boxHeightDp = tempBoxHeight
+            btnTextSizeSp = tempBtnTextSize
+            listTextSizeSp = tempListTextSize
+            bodyTextSizeSp = tempBodyTextSize
+            pageTextSizeSp = tempPageTextSize
+
             prefs.edit()
-                .putFloat("ui_font_size", uiFontSize)
-                .putFloat("body_font_size", bodyFontSize)
+                .putFloat("box_height_dp", boxHeightDp)
+                .putFloat("btn_text_size", btnTextSizeSp)
+                .putFloat("list_text_size", listTextSizeSp)
+                .putFloat("body_text_size", bodyTextSizeSp)
+                .putFloat("page_text_size", pageTextSizeSp)
                 .apply()
 
-            applyUiSizes(uiFontSize, bodyFontSize)
+            applyAllSizes()
             fileAdapter.notifyDataSetChanged()
 
             if (previousScreenBeforeSettings == "VIEWER" && fullText.isNotEmpty()) {
                 switchScreen("VIEWER")
                 tvContent.post {
-                    paginateText()
-                    jumpToOffset(currentCharOffset)
+                    scrollToOffset(currentCharOffset)
+                    updatePageInfoOnScroll()
                 }
             } else {
                 switchScreen("HOME")
             }
         }
 
-        tvContent.setOnTouchListener { v, event ->
-            if (event.action == MotionEvent.ACTION_UP) {
-                val width = v.width
-                when {
-                    event.x < width * 0.3f -> prevPage()
-                    event.x > width * 0.7f -> nextPage()
-                    else -> {
-                        topBar.visibility =
-                            if (topBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                        tvContent.post {
-                            paginateText()
-                            jumpToOffset(currentCharOffset)
-                        }
-                    }
-                }
+        // 스크롤할 때마다 현재 줄의 글자 오프셋 및 페이지 번호 실시간 계산
+        scrollView.viewTreeObserver.addOnScrollChangedListener {
+            if (currentScreen == "VIEWER" && fullText.isNotEmpty()) {
+                updatePageInfoOnScroll()
             }
-            true
         }
+    }
+
+    private fun performSearch() {
+        val query = etSearchQuery.text.toString()
+        matchOffsets.clear()
+        currentMatchIdx = -1
+
+        if (query.isEmpty() || fullText.isEmpty()) {
+            tvSearchCount.text = "0/0"
+            return
+        }
+
+        var idx = fullText.indexOf(query, 0, ignoreCase = true)
+        while (idx != -1) {
+            matchOffsets.add(idx)
+            idx = fullText.indexOf(query, idx + query.length, ignoreCase = true)
+        }
+
+        if (matchOffsets.isEmpty()) {
+            tvSearchCount.text = "0/0"
+            Toast.makeText(this, "검색 결과가 없습니다.", Toast.LENGTH_SHORT).show()
+        } else {
+            // 현재 읽고 있는 위치 이후의 첫 번째 결과로 인덱스 맞춤
+            val nextIdx = matchOffsets.indexOfFirst { it >= currentCharOffset }
+            currentMatchIdx = if (nextIdx != -1) nextIdx else 0
+            tvSearchCount.text = "${currentMatchIdx + 1}/${matchOffsets.size}"
+            hideKeyboard()
+        }
+    }
+
+    private fun hideSearchBar() {
+        searchBar.visibility = View.GONE
+        hideKeyboard()
+    }
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(etSearchQuery.windowToken, 0)
     }
 
     private fun switchScreen(screen: String) {
@@ -297,30 +438,45 @@ class MainActivity : AppCompatActivity() {
         viewerView.visibility = if (screen == "VIEWER") View.VISIBLE else View.GONE
         settingsView.visibility = if (screen == "SETTINGS") View.VISIBLE else View.GONE
 
-        if (screen == "HOME" || screen == "SETTINGS") {
-            topBar.visibility = View.VISIBLE
-        }
+        topBar.visibility = View.VISIBLE
         if (screen == "HOME") {
             refreshFileListUI()
         }
         saveCurrentState()
     }
 
-    private fun applyUiSizes(uSize: Float, bSize: Float) {
-        val topButtons = listOf(btnHome, btnFile, btnSearch, btnClose, btnSettings)
-        val vPad = dpToPx(uSize * 0.55f)
-        for (btn in topButtons) {
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, uSize)
-            btn.setPadding(0, vPad, 0, vPad)
+    private fun applyAllSizes() {
+        val heightPx = dpToPx(boxHeightDp)
+        val heightViews = listOf(
+            btnHome, btnFile, btnSearch, btnClose, btnSettings,
+            etSearchQuery, btnGoMatch, btnCloseSearch,
+            btnSaveSettings,
+            btnBoxHeightDown, btnBoxHeightUp,
+            btnTextSizeDown, btnTextSizeUp,
+            btnListSizeDown, btnListSizeUp,
+            btnBodySizeDown, btnBodySizeUp,
+            btnPageSizeDown, btnPageSizeUp
+        )
+        for (v in heightViews) {
+            val lp = v.layoutParams
+            lp.height = heightPx
+            v.layoutParams = lp
+            if (v is TextView) {
+                v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+            }
         }
-        tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, bSize)
+        tvSearchCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+        tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, bodyTextSizeSp)
+        tvPageInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, pageTextSizeSp)
     }
 
     private fun updateSettingsLabels() {
-        tvBtnSizeLabel.text = "버튼 글씨 & 테두리 크기: ${tempUiFontSize.toInt()}"
-        tvBodySizeLabel.text = "본문 글씨 크기: ${tempBodyFontSize.toInt()}"
+        tvBoxHeightLabel.text = "1. 버튼 박스 높이: ${tempBoxHeight.toInt()}"
+        tvBtnTextSizeLabel.text = "2. 버튼 텍스트 크기: ${tempBtnTextSize.toInt()}"
+        tvListTextSizeLabel.text = "3. 목록(홈) 텍스트 크기: ${tempListTextSize.toInt()}"
+        tvBodyTextSizeLabel.text = "4. 본문(파일) 텍스트 크기: ${tempBodyTextSize.toInt()}"
+        tvPageTextSizeLabel.text = "5. 본문(파일) 페이지 번호 크기: ${tempPageTextSize.toInt()}"
     }
-
     private fun openBook(uriStr: String) {
         try {
             val uri = Uri.parse(uriStr)
@@ -337,10 +493,17 @@ class MainActivity : AppCompatActivity() {
             currentUriString = uriStr
             currentCharOffset = prefs.getInt("offset_$currentUriString", 0)
 
+            matchOffsets.clear()
+            currentMatchIdx = -1
+            etSearchQuery.setText("")
+            tvSearchCount.text = "0/0"
+
             switchScreen("VIEWER")
+            tvContent.text = fullText
+
             tvContent.post {
-                paginateText()
-                jumpToOffset(currentCharOffset)
+                scrollToOffset(currentCharOffset)
+                updatePageInfoOnScroll()
             }
         } catch (e: Exception) {
             Toast.makeText(this, "파일 열기 오류", Toast.LENGTH_SHORT).show()
@@ -348,150 +511,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun paginateText() {
-        if (fullText.isEmpty()) return
-        val availableWidth = tvContent.width - tvContent.paddingLeft - tvContent.paddingRight
-        val availableHeight = tvContent.height - tvContent.paddingTop - tvContent.paddingBottom
-        if (availableWidth <= 0 || availableHeight <= 0) return
-
-        val staticLayout = StaticLayout.Builder.obtain(
-            fullText, 0, fullText.length, tvContent.paint, availableWidth
-        )
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(tvContent.lineSpacingExtra, tvContent.lineSpacingMultiplier)
-            .setIncludePad(tvContent.includeFontPadding)
-            .build()
-
-        val pageList = mutableListOf<Pair<Int, Int>>()
-        var startLine = 0
-        val totalLines = staticLayout.lineCount
-
-        while (startLine < totalLines) {
-            val startTop = staticLayout.getLineTop(startLine)
-            var endLine = startLine
-            while (endLine < totalLines &&
-                staticLayout.getLineBottom(endLine) - startTop <= availableHeight
-            ) {
-                endLine++
-            }
-            if (endLine == startLine) endLine++
-            val startOffset = staticLayout.getLineStart(startLine)
-            val endOffset = staticLayout.getLineEnd(endLine - 1)
-            pageList.add(Pair(startOffset, endOffset))
-            startLine = endLine
-        }
-
-        pages = pageList
-    }
-    private fun showPage(pageIndex: Int) {
-        if (pages.isEmpty()) return
-        currentPage = pageIndex.coerceIn(0, pages.size - 1)
-        val (start, end) = pages[currentPage]
-        currentCharOffset = start
-        tvContent.text = fullText.substring(start, end)
-        tvPageInfo.text = "${currentPage + 1} / ${pages.size}"
-
+    // 글자 오프셋(인덱스)을 정확한 Y픽셀 좌표로 변환해 스크롤 이동
+    private fun scrollToOffset(offset: Int) {
+        val layout = tvContent.layout ?: return
+        val safeOffset = offset.coerceIn(0, fullText.length)
+        val line = layout.getLineForOffset(safeOffset)
+        val y = layout.getLineTop(line)
+        scrollView.scrollTo(0, y)
+        currentCharOffset = safeOffset
         saveCurrentState()
     }
 
-    private fun jumpToOffset(offset: Int) {
-        if (pages.isEmpty()) return
-        val targetPage = pages.indexOfFirst { offset in it.first until it.second }
-            .let { if (it == -1) 0 else it }
-        showPage(targetPage)
-    }
+    // 현재 스크롤 위치 기준으로 현재 줄 글자 위치 및 페이지 번호 계산
+    private fun updatePageInfoOnScroll() {
+        val layout = tvContent.layout ?: return
+        val scrollY = scrollView.scrollY
+        val viewHeight = scrollView.height
+        val contentHeight = tvContent.height
 
-    private fun nextPage() {
-        if (currentPage < pages.size - 1) showPage(currentPage + 1)
-    }
-
-    private fun prevPage() {
-        if (currentPage > 0) showPage(currentPage - 1)
-    }
-
-    private fun showSearchDialog() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(20f), dpToPx(20f), dpToPx(20f), dpToPx(20f))
-            background = createBoxDrawable()
+        if (viewHeight > 0 && contentHeight > 0) {
+            val totalPages = ((contentHeight + viewHeight - 1) / viewHeight).coerceAtLeast(1)
+            val currentPage = ((scrollY + viewHeight / 2) / viewHeight + 1).coerceIn(1, totalPages)
+            tvPageInfo.text = "$currentPage / $totalPages"
         }
 
-        val title = TextView(this).apply {
-            text = "단어 검색"
-            setTextColor(Color.BLACK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, uiFontSize + 2f)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, 0, 0, dpToPx(12f))
-        }
-
-        val input = EditText(this).apply {
-            hint = "검색어 입력"
-            setHintTextColor(Color.DKGRAY)
-            setTextColor(Color.BLACK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, uiFontSize)
-            background = createBoxDrawable()
-            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
-        }
-
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dpToPx(14f), 0, 0)
-        }
-
-        val btnCancel = TextView(this).apply {
-            text = "취소"
-            setTextColor(Color.BLACK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, uiFontSize)
-            gravity = Gravity.CENTER
-            background = createBoxDrawable()
-            setPadding(0, dpToPx(8f), 0, dpToPx(8f))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dpToPx(6f)
-            }
-        }
-
-        val btnFind = TextView(this).apply {
-            text = "이동"
-            setTextColor(Color.BLACK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, uiFontSize)
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = createBoxDrawable()
-            setPadding(0, dpToPx(8f), 0, dpToPx(8f))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dpToPx(6f)
-            }
-        }
-
-        btnRow.addView(btnCancel)
-        btnRow.addView(btnFind)
-        container.addView(title)
-        container.addView(input)
-        container.addView(btnRow)
-
-        val dialog = AlertDialog.Builder(this)
-            .setView(container)
-            .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-
-        btnCancel.setOnClickListener { dialog.dismiss() }
-        btnFind.setOnClickListener {
-            val query = input.text.toString()
-            if (query.isNotEmpty()) {
-                var foundIndex = fullText.indexOf(query, currentCharOffset + 1, ignoreCase = true)
-                if (foundIndex == -1) {
-                    foundIndex = fullText.indexOf(query, 0, ignoreCase = true)
-                }
-                if (foundIndex != -1) {
-                    jumpToOffset(foundIndex)
-                    dialog.dismiss()
-                } else {
-                    Toast.makeText(this, "검색 결과가 없습니다.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        dialog.show()
+        val topLine = layout.getLineForVertical(scrollY.coerceAtLeast(0))
+        currentCharOffset = layout.getLineStart(topLine)
+        saveCurrentState()
     }
 
     private fun saveCurrentState() {
@@ -518,8 +564,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadSavedPreferences() {
-        uiFontSize = prefs.getFloat("ui_font_size", 15f)
-        bodyFontSize = prefs.getFloat("body_font_size", 20f)
+        boxHeightDp = prefs.getFloat("box_height_dp", 40f)
+        btnTextSizeSp = prefs.getFloat("btn_text_size", 15f)
+        listTextSizeSp = prefs.getFloat("list_text_size", 17f)
+        bodyTextSizeSp = prefs.getFloat("body_text_size", 20f)
+        pageTextSizeSp = prefs.getFloat("page_text_size", 14f)
 
         bookList.clear()
         val jsonStr = prefs.getString("book_list", "") ?: ""
@@ -575,9 +624,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (currentScreen == "VIEWER") {
+            val step = (scrollView.height * 0.85).toInt()
             when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> { prevPage(); return true }
-                KeyEvent.KEYCODE_VOLUME_DOWN -> { nextPage(); return true }
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    scrollView.smoothScrollBy(0, -step)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    scrollView.smoothScrollBy(0, step)
+                    return true
+                }
             }
         }
         return super.onKeyDown(keyCode, event)
