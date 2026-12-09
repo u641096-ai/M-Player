@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomBar: LinearLayout
     private lateinit var homeView: FrameLayout
     private lateinit var viewerView: LinearLayout
-    private lateinit var settingsView: ScrollView
+    private lateinit var settingsView: LinearLayout
 
     private lateinit var btnHome: TextView
     private lateinit var btnFile: TextView
@@ -237,8 +237,8 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 return
             }
-            // A-B 반복 중에는 40ms 간격으로 B 지점 감시, 평소엔 0.5초 간격
-            uiHandler.postDelayed(this, if (abRepeatState == 2) 40L else 500L)
+            // A-B 반복 중에도 과도한 UI 갱신을 피하도록 100ms 간격으로 확인, 평소엔 0.5초 간격
+            uiHandler.postDelayed(this, if (abRepeatState == 2) 100L else 500L)
         }
     }
 
