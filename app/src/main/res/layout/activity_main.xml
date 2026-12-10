@@ -450,25 +450,31 @@ android:layout_width="match_parent"
 android:layout_height="1.5dp"
 android:background="#000000" />
 <!-- 상단 1열: [위치제목] 파일명 (상하 여백 축소 + 중앙정렬) -->
+
+           
 <TextView
-android:id="@+id/tvNowPlaying"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:ellipsize="marquee"
-android:focusable="true"
-android:focusableInTouchMode="true"
-android:gravity="center"
-android:includeFontPadding="false"
-android:marqueeRepeatLimit="marquee_forever"
-android:paddingHorizontal="10dp"
-android:paddingTop="4dp"
-android:paddingBottom="1dp"
-android:scrollHorizontally="true"
-android:singleLine="true"
-android:text="재생 중인 곡 없음"
-android:textColor="#000000"
-android:textSize="13sp"
-android:textStyle="bold" />
+    android:id="@+id/tvNowPlaying"
+    android:layout_width="match_parent"
+    android:layout_height="26dp"
+    android:ellipsize="marquee"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:marqueeRepeatLimit="marquee_forever"
+    android:paddingHorizontal="10dp"
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:scrollHorizontally="true"
+    android:singleLine="true"
+    android:text="재생 중인 곡 없음"
+    android:textColor="#000000"
+    android:textSize="13sp"
+    android:textStyle="bold" />
+
+
+
+           
 <!-- 하단 2열: [✱  ⇔  ▶  ❮  ❯  ⏮  ⏭  오디오재생바] -->
 <LinearLayout
 android:id="@+id/viewerBottomBar"
