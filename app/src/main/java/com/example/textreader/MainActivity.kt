@@ -397,7 +397,7 @@ val clickedIndex = tracksInCurrentView.indexOfFirst { it.uri == item.id }
 if (clickedIndex >= 0) {
 val contextTitle = when (currentScreen) {
 "DETAIL_FOLDER" -> folderList.find { it.treeUri == currentDetailId }?.name ?: "폴더"
-"DETAIL_PLAYLIST" -> playlistList.find { it.id == currentDetailId }?.name ?: "재생목록"
+"DETAIL_PLAYLIST" -> playlistList.find { it.id == currentDetailId }?.name ?: "선곡"
 else -> "목록"
 }
 startQueuePlayback(tracksInCurrentView, clickedIndex, contextTitle)
@@ -462,7 +462,7 @@ type = DisplayType.PLAYLIST
 )
 )
 }
-tvEmpty.text = "상단 '추가' 버튼을 눌러 새 재생목록을 만드세요."
+tvEmpty.text = "상단 '추가' 버튼을 눌러 새 선곡을 만드세요."
 }
 "DETAIL_FOLDER" -> {
 val folder = folderList.find { it.treeUri == currentDetailId }
@@ -506,7 +506,7 @@ track = t
 )
 )
 }
-tvEmpty.text = "상단 '추가' 버튼을 눌러 이 재생목록에 곡을 담으세요."
+tvEmpty.text = "상단 '추가' 버튼을 눌러 이 선곡에 곡을 담으세요."
 }
 }
 listAdapter.notifyDataSetChanged()
@@ -521,7 +521,7 @@ map[t.uri] = t
 }
 return map
 }
-// ───────── A. 상단 탭바 [폴더] [재생목록] [추가] [삭제] [설정] ─────────
+// ───────── A. 상단 탭바 [폴더] [선곡] [추가] [삭제] [설정] ─────────
 private fun setupListeners() {
 btnTabFolder.setOnClickListener {
 switchScreen("FOLDER")
@@ -646,7 +646,7 @@ refreshBrowserList()
 }
 private fun showCreatePlaylistDialog() {
 val input = EditText(this).apply {
-hint = "새 재생목록 이름 입력"
+hint = "새 선곡 이름 입력"
 setTextColor(Color.BLACK)
 setHintTextColor(Color.GRAY)
 background = createBoxDrawable()
@@ -659,7 +659,7 @@ setPadding(dpToPx(20f), dpToPx(12f), dpToPx(20f), dpToPx(4f))
 addView(input)
 }
 val dialog = AlertDialog.Builder(this)
-.setTitle("재생목록 만들기")
+.setTitle("선곡 만들기")
 .setView(container)
 .setPositiveButton("생성") { dialogInterface, which ->
 val name = input.text.toString().trim()
