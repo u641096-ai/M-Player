@@ -353,8 +353,8 @@ val item = getItem(position)!!
 // 2) checkRightPx : ○ 표시의 오른쪽 여백 (기본 16dp, 제목과의 간격)
 // 3) padV         : 목록 위아래 줄간격 패딩 (설정창 4번 항목 값의 절반씩 상하 적용)
 // =========================================================================
-val checkLeftPx = dpToPx(36f)
-val checkRightPx = dpToPx(12f)
+val checkLeftPx = dpToPx(20f)
+val checkRightPx = dpToPx(10f)
 val padV = dpToPx(listSpacingDp / 2f)
 val isSelected = selectedIds.contains(item.id)
 tvCheck.text = if (isSelected) "◉" else "○"
