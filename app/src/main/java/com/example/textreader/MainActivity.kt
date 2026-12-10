@@ -82,11 +82,11 @@ private lateinit var etListSpacing: EditText
 private lateinit var etRewindSeconds: EditText
 private lateinit var etForwardSeconds: EditText
 private lateinit var keyMapContainer: LinearLayout
-private lateinit var keyMapBtns: Array＜TextView>
+private lateinit var keyMapBtns: Array<TextView>
 // ───────── 데이터 모델 ─────────
 data class AudioTrack(val uri: String, val name: String, val folderId: String)
-data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList＜AudioTrack>)
-data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList＜String>)
+data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList<AudioTrack>)
+data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList<String>)
 enum class DisplayType { FOLDER, PLAYLIST, TRACK }
 data class DisplayRow(
 val id: String,
@@ -95,14 +95,14 @@ val subInfo: String,
 val type: DisplayType,
 val track: AudioTrack? = null
 )
-private val folderList = mutableListOf＜FolderItem>()
-private val playlistList = mutableListOf＜PlaylistItem>()
-private val displayRows = mutableListOf＜DisplayRow>()
-private lateinit var listAdapter: ArrayAdapter＜DisplayRow>
+private val folderList = mutableListOf<FolderItem>()
+private val playlistList = mutableListOf<PlaylistItem>()
+private val displayRows = mutableListOf<DisplayRow>()
+private lateinit var listAdapter: ArrayAdapter<DisplayRow>
 private var currentScreen = "FOLDER"
 private var previousScreenBeforeSettings = "FOLDER"
 private var currentDetailId = ""
-private val selectedIds = mutableSetOf＜String>()
+private val selectedIds = mutableSetOf<String>()
 // ───────── 설정 값 ─────────
 private var boxHeightDp = 40f
 private var btnTextSizeSp = 15f
@@ -134,8 +134,8 @@ private var capturingKeyIndex = -1
 private var mediaPlayer: MediaPlayer? = null
 private var isPlayerPrepared = false
 private var isShuffleMode = true        // true = ❖ 평소랜덤, false = ✦ 변경순차
-private var activeQueue = mutableListOf＜AudioTrack>()
-private var playOrder = mutableListOf＜Int>()
+private var activeQueue = mutableListOf<AudioTrack>()
+private var playOrder = mutableListOf<Int>()
 private var orderCursor = -1
 private var playingContextTitle = ""
 private var currentTrackUri = ""
@@ -249,7 +249,7 @@ cornerRadius = dpToPx(8f).toFloat()
 }
 }
 private fun applyButtonBorders() {
-val boxViews = listOf＜View>(
+val boxViews = listOf<View>(
 btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
 btnDetailBack, btnSelectAll, btnSaveSettings,
 etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
@@ -316,7 +316,7 @@ keyMapContainer = findViewById(R.id.keyMapContainer)
 }
 // ───────── B. 목록 렌더링 (○ / ◉ 개별 선택 + 본문 터치 분리) ─────────
 private fun setupListView() {
-listAdapter = object : ArrayAdapter＜DisplayRow>(this, 0, displayRows) {
+listAdapter = object : ArrayAdapter<DisplayRow>(this, 0, displayRows) {
 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
 val rowLayout: LinearLayout
 val tvCheck: TextView
@@ -508,8 +508,8 @@ tvEmpty.text = "상단 '추가' 버튼을 눌러 이 재생목록에 곡을 담�
 listAdapter.notifyDataSetChanged()
 tvEmpty.visibility = if (displayRows.isEmpty()) View.VISIBLE else View.GONE
 }
-private fun getAllTracksMap(): Map＜String, AudioTrack> {
-val map = LinkedHashMap＜String, AudioTrack>()
+private fun getAllTracksMap(): Map<String, AudioTrack> {
+val map = LinkedHashMap<String, AudioTrack>()
 for (f in folderList) {
 for (t in f.tracks) {
 map[t.uri] = t
@@ -567,7 +567,7 @@ Thread {
 val docFile = DocumentFile.fromTreeUri(this, treeUri)
 val folderName = docFile?.name ?: "알 수 없는 폴더"
 val treeStr = treeUri.toString()
-val tracks = mutableListOf＜AudioTrack>()
+val tracks = mutableListOf<AudioTrack>()
 val audioExtensions = setOf("mp3", "m4a", "wav", "flac", "ogg", "aac", "wma", "opus")
 val children = docFile?.listFiles() ?: emptyArray()
 for (file in children) {
@@ -731,7 +731,7 @@ btnPlayMode.text = if (isShuffleMode) "❖" else "✦"
 btnPlayMode.setTextColor(Color.BLACK)
 btnPlayMode.setTypeface(null, Typeface.BOLD)
 }
-private fun startQueuePlayback(tracks: List＜AudioTrack>, startIndex: Int, contextTitle: String) {
+private fun startQueuePlayback(tracks: List<AudioTrack>, startIndex: Int, contextTitle: String) {
 if (tracks.isEmpty()) return
 activeQueue.clear()
 activeQueue.addAll(tracks)
@@ -786,7 +786,7 @@ playTrackAtCurrentCursor()
 }
 private fun playNextTrackInQueue() {
 if (playOrder.isEmpty()) return
-if (orderCursor + 1 ＜ playOrder.size) {
+if (orderCursor + 1 < playOrder.size) {
 orderCursor++
 playTrackAtCurrentCursor()
 } else {
@@ -933,7 +933,7 @@ if (mp.isPlaying) startProgressUpdater()
 } catch (_: IllegalStateException) { }
 }
 private fun requestAudioFocus() {
-if (Build.VERSION.SDK_INT ＜ Build.VERSION_CODES.O) return
+if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 try {
 val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -951,7 +951,7 @@ am.requestAudioFocus(req)
 } catch (_: Exception) { }
 }
 private fun abandonAudioFocus() {
-if (Build.VERSION.SDK_INT ＜ Build.VERSION_CODES.O) return
+if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 val req = audioFocusRequest ?: return
 try {
 (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(req)
@@ -962,7 +962,7 @@ val mp = mediaPlayer ?: return
 if (!isPlayerPrepared) return
 try {
 val dur = mp.duration
-if (dur ＜= 0) return
+if (dur <= 0) return
 val target = (mp.currentPosition + deltaSec * 1000).coerceIn(0, dur)
 mp.seekTo(target)
 seekBar.progress = target
@@ -987,7 +987,7 @@ updateAbStatus()
 }
 1 -> {
 val candidateEnd = mp.currentPosition.coerceIn(0, maxOf(mp.duration, 0))
-if (candidateEnd ＜= abStartMs) return
+if (candidateEnd <= abStartMs) return
 abEndMs = candidateEnd
 abRepeatState = 2
 updateAbStatus()
@@ -1102,7 +1102,7 @@ switchScreen(previousScreenBeforeSettings)
 }
 private fun applyAllSizes() {
 val heightPx = dpToPx(boxHeightDp)
-val heightViews = listOf＜TextView>(
+val heightViews = listOf<TextView>(
 btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
 btnSaveSettings
 )
@@ -1134,7 +1134,7 @@ lvMain.dividerHeight = 0
 }
 // ───────── 키보드 단축키 ─────────
 private fun buildKeyMapRows() {
-val btns = ArrayList＜TextView>()
+val btns = ArrayList<TextView>()
 for (i in keyActionLabels.indices) {
 val row = LinearLayout(this).apply {
 orientation = LinearLayout.HORIZONTAL
@@ -1288,7 +1288,7 @@ val fObj = fArr.getJSONObject(i)
 val treeUri = fObj.getString("treeUri")
 val name = fObj.getString("name")
 val tArr = fObj.getJSONArray("tracks")
-val tracks = mutableListOf＜AudioTrack>()
+val tracks = mutableListOf<AudioTrack>()
 for (j in 0 until tArr.length()) {
 val tObj = tArr.getJSONObject(j)
 tracks.add(AudioTrack(tObj.getString("uri"), tObj.getString("name"), treeUri))
@@ -1305,7 +1305,7 @@ val pObj = pArr.getJSONObject(i)
 val id = pObj.getString("id")
 val name = pObj.getString("name")
 val uArr = pObj.getJSONArray("trackUris")
-val uris = mutableListOf＜String>()
+val uris = mutableListOf<String>()
 for (j in 0 until uArr.length()) {
 uris.add(uArr.getString(j))
 }
