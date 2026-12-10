@@ -1284,7 +1284,7 @@
             "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
             else -> super.onBackPressed()
         }
-    
+    }
 
     override fun onResume() {
         super.onResume()
