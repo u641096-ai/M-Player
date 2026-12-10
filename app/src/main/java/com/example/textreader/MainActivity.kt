@@ -20,6 +20,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -65,6 +66,8 @@ private lateinit var viewerBottomBar: LinearLayout
 private lateinit var btnPlayMode: TextView
 private lateinit var btnAbRepeat: TextView
 private lateinit var btnPlayPause: TextView
+private lateinit var btnPrevTrack: TextView
+private lateinit var btnNextTrack: TextView
 private lateinit var btnRewind: TextView
 private lateinit var btnForward: TextView
 private lateinit var tvAbStatus: TextView
@@ -79,11 +82,11 @@ private lateinit var etListSpacing: EditText
 private lateinit var etRewindSeconds: EditText
 private lateinit var etForwardSeconds: EditText
 private lateinit var keyMapContainer: LinearLayout
-private lateinit var keyMapBtns: Array<TextView>
+private lateinit var keyMapBtns: Array＜TextView>
 // ───────── 데이터 모델 ─────────
 data class AudioTrack(val uri: String, val name: String, val folderId: String)
-data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList<AudioTrack>)
-data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList<String>)
+data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList＜AudioTrack>)
+data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList＜String>)
 enum class DisplayType { FOLDER, PLAYLIST, TRACK }
 data class DisplayRow(
 val id: String,
@@ -92,27 +95,36 @@ val subInfo: String,
 val type: DisplayType,
 val track: AudioTrack? = null
 )
-private val folderList = mutableListOf<FolderItem>()
-private val playlistList = mutableListOf<PlaylistItem>()
-private val displayRows = mutableListOf<DisplayRow>()
-private lateinit var listAdapter: ArrayAdapter<DisplayRow>
+private val folderList = mutableListOf＜FolderItem>()
+private val playlistList = mutableListOf＜PlaylistItem>()
+private val displayRows = mutableListOf＜DisplayRow>()
+private lateinit var listAdapter: ArrayAdapter＜DisplayRow>
 private var currentScreen = "FOLDER"
 private var previousScreenBeforeSettings = "FOLDER"
 private var currentDetailId = ""
-private val selectedIds = mutableSetOf<String>()
+private val selectedIds = mutableSetOf＜String>()
 // ───────── 설정 값 ─────────
 private var boxHeightDp = 40f
 private var btnTextSizeSp = 15f
 private var listTextSizeSp = 17f
-private var listSpacingDp = 4f
+private var listSpacingDp = 12f
 private var rewindSeconds = 10
 private var forwardSeconds = 10
-// 키보드 단축키 (0=▶, 1=⏮, 2=⏭, 3=↹ 구간 반복)
-private val keyCodes = IntArray(4)
-private val tempKeyCodes = IntArray(4)
-private val keyPrefNames = arrayOf("key_play", "key_rewind", "key_forward", "key_ab_repeat")
+// 키보드 단축키 (0=▶, 1=❮ 이전곡, 2=❯ 다음곡, 3=⏮ 뒤로, 4=⏭ 앞으로, 5=↹ 구간반복)
+private val keyCodes = IntArray(6)
+private val tempKeyCodes = IntArray(6)
+private val keyPrefNames = arrayOf(
+"key_play",
+"key_prev_track",
+"key_next_track",
+"key_rewind",
+"key_forward",
+"key_ab_repeat"
+)
 private val keyActionLabels = arrayOf(
 "▶  재생 / 일시정지",
+"❮  이전 곡",
+"❯  다음 곡",
 "⏮  뒤로 건너뛰기",
 "⏭  앞으로 건너뛰기",
 "↹  구간 반복"
@@ -122,8 +134,8 @@ private var capturingKeyIndex = -1
 private var mediaPlayer: MediaPlayer? = null
 private var isPlayerPrepared = false
 private var isShuffleMode = true        // true = ❖ 평소랜덤, false = ✦ 변경순차
-private var activeQueue = mutableListOf<AudioTrack>()
-private var playOrder = mutableListOf<Int>()
+private var activeQueue = mutableListOf＜AudioTrack>()
+private var playOrder = mutableListOf＜Int>()
 private var orderCursor = -1
 private var playingContextTitle = ""
 private var currentTrackUri = ""
@@ -140,7 +152,7 @@ private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { chang
 val mp = mediaPlayer
 when (change) {
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-try { mp?.setVolume(0.3f, 0.3f) } catch (_: Exception) { }
+try { mp?.setVolume(0.3f, 0.3f) } catch (: Exception) { }
 }
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
 try {
@@ -149,7 +161,7 @@ mp.pause()
 pausedByTransientLoss = true
 btnPlayPause.text = "▶"
 }
-} catch (_: Exception) { }
+} catch (: Exception) { }
 }
 AudioManager.AUDIOFOCUS_GAIN -> {
 try {
@@ -205,7 +217,6 @@ it, Intent.FLAG_GRANT_READ_URI_PERMISSION
 } catch (_: Exception) { }
 val treeStr = it.toString()
 if (folderList.any { f -> f.treeUri == treeStr }) {
-Toast.makeText(this, "이미 등록된 폴더입니다.", Toast.LENGTH_SHORT).show()
 return@let
 }
 addFolderFromTreeUri(it)
@@ -238,7 +249,7 @@ cornerRadius = dpToPx(8f).toFloat()
 }
 }
 private fun applyButtonBorders() {
-val boxViews = listOf<View>(
+val boxViews = listOf＜View>(
 btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
 btnDetailBack, btnSelectAll, btnSaveSettings,
 etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
@@ -287,6 +298,8 @@ viewerBottomBar = findViewById(R.id.viewerBottomBar)
 btnPlayMode = findViewById(R.id.btnPlayMode)
 btnAbRepeat = findViewById(R.id.btnAbRepeat)
 btnPlayPause = findViewById(R.id.btnPlayPause)
+btnPrevTrack = findViewById(R.id.btnPrevTrack)
+btnNextTrack = findViewById(R.id.btnNextTrack)
 btnRewind = findViewById(R.id.btnRewind)
 btnForward = findViewById(R.id.btnForward)
 tvAbStatus = findViewById(R.id.tvAbStatus)
@@ -303,7 +316,7 @@ keyMapContainer = findViewById(R.id.keyMapContainer)
 }
 // ───────── B. 목록 렌더링 (○ / ◉ 개별 선택 + 본문 터치 분리) ─────────
 private fun setupListView() {
-listAdapter = object : ArrayAdapter<DisplayRow>(this, 0, displayRows) {
+listAdapter = object : ArrayAdapter＜DisplayRow>(this, 0, displayRows) {
 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
 val rowLayout: LinearLayout
 val tvCheck: TextView
@@ -335,12 +348,19 @@ rowLayout.addView(tvCheck)
 rowLayout.addView(tvTitle)
 }
 val item = getItem(position)!!
-val padV = dpToPx(listTextSizeSp * 0.55f)
-val checkPadH = dpToPx(10f)
+// =========================================================================
+// [여백 및 줄간격 조절 구간] 나중에 수치를 바꿀 때는 아래 값을 수정하세요.
+// 1) checkLeftPx  : ○ 표시의 왼쪽 여백 (기본 23dp)
+// 2) checkRightPx : ○ 표시의 오른쪽 여백 (기본 16dp, 제목과의 간격)
+// 3) padV         : 목록 위아래 줄간격 패딩 (설정창 4번 항목 값의 절반씩 상하 적용)
+// =========================================================================
+val checkLeftPx = dpToPx(23f)
+val checkRightPx = dpToPx(16f)
+val padV = dpToPx(listSpacingDp / 2f)
 val isSelected = selectedIds.contains(item.id)
 tvCheck.text = if (isSelected) "◉" else "○"
 tvCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
-tvCheck.setPadding(checkPadH, padV, checkPadH, padV)
+tvCheck.setPadding(checkLeftPx, padV, checkRightPx, padV)
 tvCheck.setOnClickListener {
 if (!selectedIds.add(item.id)) {
 selectedIds.remove(item.id)
@@ -348,11 +368,12 @@ selectedIds.remove(item.id)
 notifyDataSetChanged()
 }
 val isPlayingThis = item.type == DisplayType.TRACK && item.id == currentTrackUri
-val prefix = if (isPlayingThis) " ▶ " else " "
+val prefix = if (isPlayingThis) "▶ " else ""
 tvTitle.text = prefix + item.title + item.subInfo
 tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
 tvTitle.setTypeface(null, if (isPlayingThis) Typeface.BOLD else Typeface.NORMAL)
-tvTitle.setPadding(dpToPx(8f), padV, dpToPx(8f), padV)
+// 제목 왼쪽은 checkRightPx(16dp)로 이미 띄워져 있으므로 왼쪽 패딩 0dp 설정
+tvTitle.setPadding(0, padV, dpToPx(16f), padV)
 tvTitle.setOnClickListener {
 handleRowTitleClick(item)
 }
@@ -487,8 +508,8 @@ tvEmpty.text = "상단 '추가' 버튼을 눌러 이 재생목록에 곡을 담�
 listAdapter.notifyDataSetChanged()
 tvEmpty.visibility = if (displayRows.isEmpty()) View.VISIBLE else View.GONE
 }
-private fun getAllTracksMap(): Map<String, AudioTrack> {
-val map = LinkedHashMap<String, AudioTrack>()
+private fun getAllTracksMap(): Map＜String, AudioTrack> {
+val map = LinkedHashMap＜String, AudioTrack>()
 for (f in folderList) {
 for (t in f.tracks) {
 map[t.uri] = t
@@ -509,18 +530,13 @@ when (currentScreen) {
 "FOLDER" -> folderPickerLauncher.launch(null)
 "PLAYLIST" -> showCreatePlaylistDialog()
 "DETAIL_PLAYLIST" -> showAddTracksToPlaylistDialog()
-"DETAIL_FOLDER" -> {
-Toast.makeText(this, "폴더 추가는 [폴더] 화면에서 진행하세요.", Toast.LENGTH_SHORT).show()
-}
+"DETAIL_FOLDER" -> { }
 else -> switchScreen("FOLDER")
 }
 }
 btnDelete.setOnClickListener {
 if (currentScreen == "SETTINGS") return@setOnClickListener
-if (selectedIds.isEmpty()) {
-Toast.makeText(this, "좌측 ○를 눌러 삭제할 항목을 먼저 선택하세요.", Toast.LENGTH_SHORT).show()
-return@setOnClickListener
-}
+if (selectedIds.isEmpty()) return@setOnClickListener
 handleDeleteSelected()
 }
 btnSettings.setOnClickListener {
@@ -547,12 +563,11 @@ btnSaveSettings.setOnClickListener { saveSettings() }
 }
 // ───────── 폴더 스캔 & 추가 ─────────
 private fun addFolderFromTreeUri(treeUri: Uri) {
-Toast.makeText(this, "폴더의 음악 파일을 불러오는 중...", Toast.LENGTH_SHORT).show()
 Thread {
 val docFile = DocumentFile.fromTreeUri(this, treeUri)
 val folderName = docFile?.name ?: "알 수 없는 폴더"
 val treeStr = treeUri.toString()
-val tracks = mutableListOf<AudioTrack>()
+val tracks = mutableListOf＜AudioTrack>()
 val audioExtensions = setOf("mp3", "m4a", "wav", "flac", "ogg", "aac", "wma", "opus")
 val children = docFile?.listFiles() ?: emptyArray()
 for (file in children) {
@@ -570,7 +585,6 @@ if (isFinishing || isDestroyed) return@runOnUiThread
 folderList.add(FolderItem(treeStr, folderName, tracks))
 saveData()
 if (currentScreen == "FOLDER") refreshBrowserList()
-Toast.makeText(this, "'" + folderName + "' (" + tracks.size + "곡) 추가됨", Toast.LENGTH_SHORT).show()
 }
 }.start()
 }
@@ -596,7 +610,6 @@ releasePlayer()
 saveData()
 selectedIds.clear()
 refreshBrowserList()
-Toast.makeText(this, "선택한 폴더가 삭제되었습니다.", Toast.LENGTH_SHORT).show()
 }
 "PLAYLIST" -> {
 val targets = selectedIds.toSet()
@@ -604,7 +617,6 @@ playlistList.removeAll { it.id in targets }
 saveData()
 selectedIds.clear()
 refreshBrowserList()
-Toast.makeText(this, "선택한 재생목록이 삭제되었습니다.", Toast.LENGTH_SHORT).show()
 }
 "DETAIL_FOLDER" -> {
 val folder = folderList.find { it.treeUri == currentDetailId } ?: return
@@ -617,7 +629,6 @@ p.trackUris.retainAll(validUris)
 saveData()
 selectedIds.clear()
 refreshBrowserList()
-Toast.makeText(this, "목록에서 제외되었습니다.", Toast.LENGTH_SHORT).show()
 }
 "DETAIL_PLAYLIST" -> {
 val playlist = playlistList.find { it.id == currentDetailId } ?: return
@@ -626,7 +637,6 @@ playlist.trackUris.removeAll { it in targets }
 saveData()
 selectedIds.clear()
 refreshBrowserList()
-Toast.makeText(this, "재생목록에서 삭제되었습니다.", Toast.LENGTH_SHORT).show()
 }
 }
 }
@@ -644,54 +654,51 @@ orientation = LinearLayout.VERTICAL
 setPadding(dpToPx(20f), dpToPx(12f), dpToPx(20f), dpToPx(4f))
 addView(input)
 }
-AlertDialog.Builder(this)
+val dialog = AlertDialog.Builder(this)
 .setTitle("재생목록 만들기")
 .setView(container)
-.setPositiveButton("생성") { _, _ ->
+.setPositiveButton("생성") { , _ ->
 val name = input.text.toString().trim()
-if (name.isEmpty()) {
-Toast.makeText(this, "이름을 입력하세요.", Toast.LENGTH_SHORT).show()
-return@setPositiveButton
-}
-val newId = "pl_" + System.currentTimeMillis()
+if (name.isEmpty()) return@setPositiveButton
+val newId = "pl" + System.currentTimeMillis()
 playlistList.add(PlaylistItem(newId, name, mutableListOf()))
 saveData()
 refreshBrowserList()
 }
 .setNegativeButton("취소", null)
-.show()
+.create()
+dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+dialog.window?.setBackgroundDrawable(createBoxDrawable(bold = true))
+dialog.show()
 }
 private fun showAddTracksToPlaylistDialog() {
 val playlist = playlistList.find { it.id == currentDetailId } ?: return
 val allTracks = getAllTracksMap().values.toList()
-if (allTracks.isEmpty()) {
-Toast.makeText(this, "먼저 [폴더] 탭에서 음악 폴더를 추가하세요.", Toast.LENGTH_LONG).show()
-return
-}
+if (allTracks.isEmpty()) return
 val names = allTracks.map { it.name }.toTypedArray()
 val checked = BooleanArray(allTracks.size) { false }
-AlertDialog.Builder(this)
+val dialog = AlertDialog.Builder(this)
 .setTitle("'" + playlist.name + "'에 담을 곡 선택")
 .setMultiChoiceItems(names, checked) { _, which, isChecked ->
 checked[which] = isChecked
 }
 .setPositiveButton("추가") { _, _ ->
-var addedCount = 0
 for (i in allTracks.indices) {
 if (checked[i]) {
 val u = allTracks[i].uri
 if (u !in playlist.trackUris) {
 playlist.trackUris.add(u)
-addedCount++
 }
 }
 }
 saveData()
 refreshBrowserList()
-Toast.makeText(this, addedCount.toString() + "곡이 추가되었습니다.", Toast.LENGTH_SHORT).show()
 }
 .setNegativeButton("취소", null)
-.show()
+.create()
+dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+dialog.window?.setBackgroundDrawable(createBoxDrawable(bold = true))
+dialog.show()
 }
 // ───────── C. 하단 고정 재생바 & 큐(랜덤 ❖ / 순차 ✦) 재생 ─────────
 private fun setupAudioControls() {
@@ -700,14 +707,11 @@ isShuffleMode = !isShuffleMode
 prefs.edit().putBoolean("is_shuffle_mode", isShuffleMode).apply()
 rebuildPlayOrder(keepCurrentTrack = true)
 updatePlayModeUI()
-Toast.makeText(
-this,
-if (isShuffleMode) "❖ 랜덤 재생" else "✦ 순차 재생",
-Toast.LENGTH_SHORT
-).show()
 }
 btnAbRepeat.setOnClickListener { toggleAbRepeat() }
 btnPlayPause.setOnClickListener { togglePlayPause() }
+btnPrevTrack.setOnClickListener { playPreviousTrackInQueue() }
+btnNextTrack.setOnClickListener { playNextTrackInQueue() }
 btnRewind.setOnClickListener { seekBySeconds(-rewindSeconds) }
 btnForward.setOnClickListener { seekBySeconds(forwardSeconds) }
 seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -727,7 +731,7 @@ btnPlayMode.text = if (isShuffleMode) "❖" else "✦"
 btnPlayMode.setTextColor(Color.BLACK)
 btnPlayMode.setTypeface(null, Typeface.BOLD)
 }
-private fun startQueuePlayback(tracks: List<AudioTrack>, startIndex: Int, contextTitle: String) {
+private fun startQueuePlayback(tracks: List＜AudioTrack>, startIndex: Int, contextTitle: String) {
 if (tracks.isEmpty()) return
 activeQueue.clear()
 activeQueue.addAll(tracks)
@@ -771,9 +775,18 @@ tvNowPlaying.text = "[" + playingContextTitle + "] " + track.name
 listAdapter.notifyDataSetChanged()
 prepareAndPlayTrack(track)
 }
+private fun playPreviousTrackInQueue() {
+if (playOrder.isEmpty()) return
+if (orderCursor - 1 >= 0) {
+orderCursor--
+} else {
+orderCursor = playOrder.size - 1
+}
+playTrackAtCurrentCursor()
+}
 private fun playNextTrackInQueue() {
 if (playOrder.isEmpty()) return
-if (orderCursor + 1 < playOrder.size) {
+if (orderCursor + 1 ＜ playOrder.size) {
 orderCursor++
 playTrackAtCurrentCursor()
 } else {
@@ -793,7 +806,7 @@ playTrackAtCurrentCursor()
 }
 }
 private fun setAudioControlsEnabled(enabled: Boolean) {
-for (b in listOf(btnAbRepeat, btnPlayPause, btnRewind, btnForward)) {
+for (b in listOf(btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
 b.isEnabled = enabled
 b.setTextColor(Color.BLACK)
 b.alpha = 1f
@@ -860,7 +873,6 @@ newPlayer.prepareAsync()
 } catch (e: Exception) {
 releasePlayer(keepUiTitle = true)
 tvAudioTime.text = "재생 불가"
-Toast.makeText(this, "파일을 재생할 수 없습니다.", Toast.LENGTH_SHORT).show()
 }
 }
 private fun togglePlayPause() {
@@ -899,10 +911,10 @@ checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
 PackageManager.PERMISSION_GRANTED
 ) {
 askedNotificationPermission = true
-try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) { }
+try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (: Exception) { }
 }
 AudioKeepAliveService.onStopRequested = { pausePlayback() }
-try { AudioKeepAliveService.start(this) } catch (_: Exception) { }
+try { AudioKeepAliveService.start(this) } catch (: Exception) { }
 }
 private fun stopKeepAlive() {
 try { AudioKeepAliveService.stop(this) } catch (_: Exception) { }
@@ -921,7 +933,7 @@ if (mp.isPlaying) startProgressUpdater()
 } catch (_: IllegalStateException) { }
 }
 private fun requestAudioFocus() {
-if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+if (Build.VERSION.SDK_INT ＜ Build.VERSION_CODES.O) return
 try {
 val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -939,7 +951,7 @@ am.requestAudioFocus(req)
 } catch (_: Exception) { }
 }
 private fun abandonAudioFocus() {
-if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+if (Build.VERSION.SDK_INT ＜ Build.VERSION_CODES.O) return
 val req = audioFocusRequest ?: return
 try {
 (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(req)
@@ -950,7 +962,7 @@ val mp = mediaPlayer ?: return
 if (!isPlayerPrepared) return
 try {
 val dur = mp.duration
-if (dur <= 0) return
+if (dur ＜= 0) return
 val target = (mp.currentPosition + deltaSec * 1000).coerceIn(0, dur)
 mp.seekTo(target)
 seekBar.progress = target
@@ -964,10 +976,7 @@ uiHandler.post(progressRunnable)
 // ↹ A-B 구간 반복
 private fun toggleAbRepeat() {
 val mp = mediaPlayer
-if (!isPlayerPrepared || mp == null) {
-Toast.makeText(this, "오디오가 준비된 뒤 사용할 수 있습니다.", Toast.LENGTH_SHORT).show()
-return
-}
+if (!isPlayerPrepared || mp == null) return
 try {
 when (abRepeatState) {
 0 -> {
@@ -975,14 +984,10 @@ abStartMs = mp.currentPosition.coerceIn(0, maxOf(mp.duration, 0))
 abEndMs = -1
 abRepeatState = 1
 updateAbStatus()
-Toast.makeText(this, "A 시작점 설정", Toast.LENGTH_SHORT).show()
 }
 1 -> {
 val candidateEnd = mp.currentPosition.coerceIn(0, maxOf(mp.duration, 0))
-if (candidateEnd <= abStartMs) {
-Toast.makeText(this, "B 지점은 A 지점보다 뒤에 설정하세요.", Toast.LENGTH_SHORT).show()
-return
-}
+if (candidateEnd ＜= abStartMs) return
 abEndMs = candidateEnd
 abRepeatState = 2
 updateAbStatus()
@@ -990,16 +995,12 @@ mp.seekTo(abStartMs)
 seekBar.progress = abStartMs
 updateTimeLabel()
 if (mp.isPlaying) startProgressUpdater()
-Toast.makeText(this, "A-B 구간 반복 시작", Toast.LENGTH_SHORT).show()
 }
 else -> {
 clearAbRepeat()
-Toast.makeText(this, "A-B 반복 해제", Toast.LENGTH_SHORT).show()
 }
 }
-} catch (_: IllegalStateException) {
-Toast.makeText(this, "구간 반복을 설정할 수 없습니다.", Toast.LENGTH_SHORT).show()
-}
+} catch (_: IllegalStateException) { }
 }
 private fun updateAbStatus() {
 if (abRepeatState == 0) {
@@ -1041,8 +1042,8 @@ stopKeepAlive()
 val mp = mediaPlayer
 mediaPlayer = null
 isPlayerPrepared = false
-try { mp?.stop() } catch (_: Exception) { }
-try { mp?.release() } catch (_: Exception) { }
+try { mp?.stop() } catch (: Exception) { }
+try { mp?.release() } catch (: Exception) { }
 btnPlayPause.text = "▶"
 setAudioControlsEnabled(false)
 seekBar.progress = 0
@@ -1097,12 +1098,11 @@ hideKeyboard()
 fillSettingsInputs()
 applyAllSizes()
 listAdapter.notifyDataSetChanged()
-Toast.makeText(this, "저장되었습니다.", Toast.LENGTH_SHORT).show()
 switchScreen(previousScreenBeforeSettings)
 }
 private fun applyAllSizes() {
 val heightPx = dpToPx(boxHeightDp)
-val heightViews = listOf<TextView>(
+val heightViews = listOf＜TextView>(
 btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
 btnSaveSettings
 )
@@ -1120,20 +1120,21 @@ v.layoutParams = lp
 v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
 }
 tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
-viewerBottomBar.minimumHeight = heightPx
-for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnRewind, btnForward)) {
+viewerBottomBar.minimumHeight = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
+for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
 b.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
 b.setTextColor(Color.BLACK)
 b.setTypeface(null, Typeface.BOLD)
 }
 tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.88f))
-tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(8f, btnTextSizeSp * 0.75f))
-tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(8f, btnTextSizeSp * 0.65f))
-lvMain.dividerHeight = dpToPx(listSpacingDp)
+val timeTextSp = maxOf(8f, btnTextSizeSp * 0.75f)
+tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
+tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
+lvMain.dividerHeight = 0
 }
 // ───────── 키보드 단축키 ─────────
 private fun buildKeyMapRows() {
-val btns = ArrayList<TextView>()
+val btns = ArrayList＜TextView>()
 for (i in keyActionLabels.indices) {
 val row = LinearLayout(this).apply {
 orientation = LinearLayout.HORIZONTAL
@@ -1225,9 +1226,11 @@ if (idx >= 0) {
 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
 when (idx) {
 0 -> togglePlayPause()
-1 -> seekBySeconds(-rewindSeconds)
-2 -> seekBySeconds(forwardSeconds)
-3 -> toggleAbRepeat()
+1 -> playPreviousTrackInQueue()
+2 -> playNextTrackInQueue()
+3 -> seekBySeconds(-rewindSeconds)
+4 -> seekBySeconds(forwardSeconds)
+5 -> toggleAbRepeat()
 }
 }
 return true
@@ -1271,7 +1274,7 @@ private fun loadSavedPreferences() {
 boxHeightDp = prefs.getFloat("box_height_dp", 40f)
 btnTextSizeSp = prefs.getFloat("btn_text_size", 15f)
 listTextSizeSp = prefs.getFloat("list_text_size", 17f)
-listSpacingDp = prefs.getFloat("list_spacing_dp", 4f)
+listSpacingDp = prefs.getFloat("list_spacing_dp", 12f)
 rewindSeconds = prefs.getInt("audio_rewind_seconds", 10).coerceIn(1, 600)
 forwardSeconds = prefs.getInt("audio_forward_seconds", 10).coerceIn(1, 600)
 isShuffleMode = prefs.getBoolean("is_shuffle_mode", true)
@@ -1285,7 +1288,7 @@ val fObj = fArr.getJSONObject(i)
 val treeUri = fObj.getString("treeUri")
 val name = fObj.getString("name")
 val tArr = fObj.getJSONArray("tracks")
-val tracks = mutableListOf<AudioTrack>()
+val tracks = mutableListOf＜AudioTrack>()
 for (j in 0 until tArr.length()) {
 val tObj = tArr.getJSONObject(j)
 tracks.add(AudioTrack(tObj.getString("uri"), tObj.getString("name"), treeUri))
@@ -1302,7 +1305,7 @@ val pObj = pArr.getJSONObject(i)
 val id = pObj.getString("id")
 val name = pObj.getString("name")
 val uArr = pObj.getJSONArray("trackUris")
-val uris = mutableListOf<String>()
+val uris = mutableListOf＜String>()
 for (j in 0 until uArr.length()) {
 uris.add(uArr.getString(j))
 }
