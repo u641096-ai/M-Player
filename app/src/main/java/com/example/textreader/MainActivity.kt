@@ -775,7 +775,7 @@ private fun playTrackAtCurrentCursor() {
 if (playOrder.isEmpty() || orderCursor !in playOrder.indices) return
 val track = activeQueue[playOrder[orderCursor]]
 currentTrackUri = track.uri
-tvNowPlaying.text = "[" + playingContextTitle + "] " + track.name
+tvNowPlaying.text = track.name
 listAdapter.notifyDataSetChanged()
 prepareAndPlayTrack(track)
 }
