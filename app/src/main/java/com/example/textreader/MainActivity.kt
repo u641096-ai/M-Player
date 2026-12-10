@@ -28,7 +28,6 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -152,7 +151,7 @@ private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { chang
 val mp = mediaPlayer
 when (change) {
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-try { mp?.setVolume(0.3f, 0.3f) } catch (: Exception) { }
+try { mp?.setVolume(0.3f, 0.3f) } catch (ex: Exception) { }
 }
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
 try {
@@ -161,7 +160,7 @@ mp.pause()
 pausedByTransientLoss = true
 btnPlayPause.text = "▶"
 }
-} catch (: Exception) { }
+} catch (ex: Exception) { }
 }
 AudioManager.AUDIOFOCUS_GAIN -> {
 try {
@@ -171,14 +170,14 @@ mp.start()
 btnPlayPause.text = "❚❚"
 startProgressUpdater()
 }
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 pausedByTransientLoss = false
 }
 }
 }
 private val notificationPermissionLauncher = registerForActivityResult(
 ActivityResultContracts.RequestPermission()
-) { _ -> }
+) { granted -> }
 private val progressRunnable = object : Runnable {
 override fun run() {
 val mp = mediaPlayer ?: return
@@ -199,7 +198,7 @@ updateTimeLabel()
 lastTimeUiUpdate = now
 }
 }
-} catch (_: Exception) {
+} catch (ex: Exception) {
 return
 }
 uiHandler.postDelayed(this, if (abRepeatState == 2) 100L else 500L)
@@ -214,7 +213,7 @@ try {
 contentResolver.takePersistableUriPermission(
 it, Intent.FLAG_GRANT_READ_URI_PERMISSION
 )
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 val treeStr = it.toString()
 if (folderList.any { f -> f.treeUri == treeStr }) {
 return@let
@@ -597,7 +596,7 @@ try {
 contentResolver.releasePersistableUriPermission(
 Uri.parse(u), Intent.FLAG_GRANT_READ_URI_PERMISSION
 )
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 }
 folderList.removeAll { it.treeUri in targets }
 val validUris = getAllTracksMap().keys
@@ -657,7 +656,7 @@ addView(input)
 val dialog = AlertDialog.Builder(this)
 .setTitle("재생목록 만들기")
 .setView(container)
-.setPositiveButton("생성") { , _ ->
+.setPositiveButton("생성") { dialogInterface, which ->
 val name = input.text.toString().trim()
 if (name.isEmpty()) return@setPositiveButton
 val newId = "pl" + System.currentTimeMillis()
@@ -679,10 +678,10 @@ val names = allTracks.map { it.name }.toTypedArray()
 val checked = BooleanArray(allTracks.size) { false }
 val dialog = AlertDialog.Builder(this)
 .setTitle("'" + playlist.name + "'에 담을 곡 선택")
-.setMultiChoiceItems(names, checked) { _, which, isChecked ->
+.setMultiChoiceItems(names, checked) { dialogInterface, which, isChecked ->
 checked[which] = isChecked
 }
-.setPositiveButton("추가") { _, _ ->
+.setPositiveButton("추가") { dialogInterface, which ->
 for (i in allTracks.indices) {
 if (checked[i]) {
 val u = allTracks[i].uri
@@ -717,7 +716,7 @@ btnForward.setOnClickListener { seekBySeconds(forwardSeconds) }
 seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
 if (fromUser && isPlayerPrepared) {
-try { mediaPlayer?.seekTo(progress) } catch (_: Exception) { }
+try { mediaPlayer?.seekTo(progress) } catch (ex: Exception) { }
 updateTimeLabel()
 }
 }
@@ -793,10 +792,10 @@ playTrackAtCurrentCursor()
 if (isShuffleMode) {
 val lastIdx = playOrder[orderCursor]
 val nextOrder = activeQueue.indices.shuffled().toMutableList()
-if (nextOrder.size > 1 && nextOrder[0] == lastIdx) {
-val tmp = nextOrder[0]
-nextOrder[0] = nextOrder[1]
-nextOrder[1] = tmp
+if (nextOrder.size > 1 && nextOrder == lastIdx) {
+val tmp = nextOrder
+nextOrder = nextOrder
+nextOrder = tmp
 }
 playOrder.clear()
 playOrder.addAll(nextOrder)
@@ -853,7 +852,7 @@ completed.seekTo(abStartMs)
 completed.start()
 btnPlayPause.text = "❚❚"
 startProgressUpdater()
-} catch (_: IllegalStateException) {
+} catch (ex: IllegalStateException) {
 btnPlayPause.text = "▶"
 abandonAudioFocus()
 }
@@ -861,7 +860,7 @@ abandonAudioFocus()
 playNextTrackInQueue()
 }
 }
-newPlayer.setOnErrorListener { mp, _, _ ->
+newPlayer.setOnErrorListener { mp, what, extra ->
 if (mp === mediaPlayer) {
 releasePlayer(keepUiTitle = true)
 tvAudioTime.text = "재생 오류"
@@ -892,14 +891,14 @@ btnPlayPause.text = "❚❚"
 startProgressUpdater()
 startKeepAlive()
 }
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 }
 private fun pausePlayback() {
 val mp = mediaPlayer ?: return
 if (!isPlayerPrepared) return
 try {
 if (mp.isPlaying) mp.pause()
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 btnPlayPause.text = "▶"
 pausedByTransientLoss = false
 abandonAudioFocus()
@@ -911,13 +910,13 @@ checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
 PackageManager.PERMISSION_GRANTED
 ) {
 askedNotificationPermission = true
-try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (: Exception) { }
+try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (ex: Exception) { }
 }
 AudioKeepAliveService.onStopRequested = { pausePlayback() }
-try { AudioKeepAliveService.start(this) } catch (: Exception) { }
+try { AudioKeepAliveService.start(this) } catch (ex: Exception) { }
 }
 private fun stopKeepAlive() {
-try { AudioKeepAliveService.stop(this) } catch (_: Exception) { }
+try { AudioKeepAliveService.stop(this) } catch (ex: Exception) { }
 }
 private fun syncAudioUi() {
 val mp = mediaPlayer ?: return
@@ -930,7 +929,7 @@ btnPlayPause.text = if (mp.isPlaying) "❚❚" else "▶"
 updateTimeLabel()
 updateAbStatus()
 if (mp.isPlaying) startProgressUpdater()
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 }
 private fun requestAudioFocus() {
 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -948,14 +947,14 @@ AudioAttributes.Builder()
 .build()
 .also { audioFocusRequest = it }
 am.requestAudioFocus(req)
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 }
 private fun abandonAudioFocus() {
 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 val req = audioFocusRequest ?: return
 try {
 (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(req)
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 }
 private fun seekBySeconds(deltaSec: Int) {
 val mp = mediaPlayer ?: return
@@ -967,7 +966,7 @@ val target = (mp.currentPosition + deltaSec * 1000).coerceIn(0, dur)
 mp.seekTo(target)
 seekBar.progress = target
 updateTimeLabel()
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 }
 private fun startProgressUpdater() {
 uiHandler.removeCallbacks(progressRunnable)
@@ -1000,7 +999,7 @@ else -> {
 clearAbRepeat()
 }
 }
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 }
 private fun updateAbStatus() {
 if (abRepeatState == 0) {
@@ -1031,7 +1030,7 @@ val cur = mp.currentPosition / 1000
 val dur = maxOf(mp.duration, 0) / 1000
 tvAudioTime.text =
 String.format(Locale.US, "%02d:%02d / %02d:%02d", cur / 60, cur % 60, dur / 60, dur % 60)
-} catch (_: IllegalStateException) { }
+} catch (ex: IllegalStateException) { }
 }
 private fun releasePlayer(keepUiTitle: Boolean = false) {
 uiHandler.removeCallbacks(progressRunnable)
@@ -1042,8 +1041,8 @@ stopKeepAlive()
 val mp = mediaPlayer
 mediaPlayer = null
 isPlayerPrepared = false
-try { mp?.stop() } catch (: Exception) { }
-try { mp?.release() } catch (: Exception) { }
+try { mp?.stop() } catch (ex: Exception) { }
+try { mp?.release() } catch (ex: Exception) { }
 btnPlayPause.text = "▶"
 setAudioControlsEnabled(false)
 seekBar.progress = 0
@@ -1295,7 +1294,7 @@ tracks.add(AudioTrack(tObj.getString("uri"), tObj.getString("name"), treeUri))
 }
 folderList.add(FolderItem(treeUri, name, tracks))
 }
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 playlistList.clear()
 val pJson = prefs.getString("playlists_json", "") ?: ""
 try {
@@ -1311,7 +1310,7 @@ uris.add(uArr.getString(j))
 }
 playlistList.add(PlaylistItem(id, name, uris))
 }
-} catch (_: Exception) { }
+} catch (ex: Exception) { }
 }
 private fun hideKeyboard() {
 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
