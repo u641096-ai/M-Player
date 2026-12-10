@@ -684,7 +684,8 @@ private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { chang
             setHintTextColor(Color.GRAY)
             background = createBoxDrawable()
             setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
-            singleLine = true
+            isSingleLine = true
+
         }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
