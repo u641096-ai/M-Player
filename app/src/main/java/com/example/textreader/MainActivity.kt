@@ -792,11 +792,12 @@ playTrackAtCurrentCursor()
 if (isShuffleMode) {
 val lastIdx = playOrder[orderCursor]
 val nextOrder = activeQueue.indices.shuffled().toMutableList()
-if (nextOrder.size > 1 && nextOrder == lastIdx) {
-val tmp = nextOrder
-nextOrder = nextOrder
-nextOrder = tmp
+if (nextOrder.size > 1 && nextOrder[0] == lastIdx) {
+    val tmp = nextOrder[0]
+    nextOrder[0] = nextOrder[1]
+    nextOrder[1] = tmp
 }
+
 playOrder.clear()
 playOrder.addAll(nextOrder)
 }
