@@ -6,7 +6,7 @@
     android:background="#FFFFFF"
     android:orientation="vertical">
 
-    <!-- 항상 상단에 고정되는 메뉴바 -->
+    <!-- A. 상단 고정 탭바: [폴더] [재생목록] [추가] [삭제] [설정] -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -23,46 +23,46 @@
             android:paddingVertical="6dp">
 
             <TextView
-                android:id="@+id/btnHome"
+                android:id="@+id/btnTabFolder"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
-                android:layout_weight="1"
                 android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:text="홈"
+                android:text="폴더"
                 android:textColor="#000000"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/btnFile"
+                android:id="@+id/btnTabPlaylist"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
-                android:layout_weight="1"
                 android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:text="파일"
+                android:text="재생목록"
                 android:textColor="#000000"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/btnSearch"
+                android:id="@+id/btnAdd"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
-                android:layout_weight="1"
                 android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:text="검색"
+                android:text="추가"
                 android:textColor="#000000"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/btnClose"
+                android:id="@+id/btnDelete"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
-                android:layout_weight="1"
                 android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:text="닫기"
+                android:text="삭제"
                 android:textColor="#000000"
                 android:textStyle="bold" />
 
@@ -70,8 +70,8 @@
                 android:id="@+id/btnSettings"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
-                android:layout_weight="1"
                 android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
                 android:gravity="center"
                 android:text="설정"
                 android:textColor="#000000"
@@ -83,260 +83,100 @@
             android:layout_height="1.5dp"
             android:background="#000000" />
     </LinearLayout>
-    <!-- 상단바 바로 아래 인라인 검색창 -->
+    <!-- 1. 메인 목록 화면 (폴더 / 재생목록 / 상세페이지 공용) -->
     <LinearLayout
-        android:id="@+id/searchBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#FFFFFF"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="6dp">
-
-            <EditText
-                android:id="@+id/etSearchQuery"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:gravity="center_vertical|start"
-                android:hint="검색어 입력"
-                android:imeOptions="actionSearch"
-                android:includeFontPadding="false"
-                android:inputType="text|textNoSuggestions"
-                android:maxLines="1"
-                android:minHeight="0dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="0dp"
-                android:singleLine="true"
-                android:textColor="#000000"
-                android:textColorHint="#666666" />
-
-            <TextView
-                android:id="@+id/tvSearchCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="6dp"
-                android:text="0/0"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnGoMatch"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginEnd="4dp"
-                android:gravity="center"
-                android:paddingHorizontal="10dp"
-                android:text="바로가기"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnCloseSearch"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:gravity="center"
-                android:paddingHorizontal="10dp"
-                android:text="창닫기"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1.5dp"
-            android:background="#000000" />
-    </LinearLayout>
-
-    <!-- 1. 메인 홈 화면 -->
-    <FrameLayout
-        android:id="@+id/homeView"
+        android:id="@+id/browserView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="#FFFFFF"
+        android:orientation="vertical"
         android:visibility="visible">
 
-        <ListView
-            android:id="@+id/lvFiles"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:divider="@null"
-            android:dividerHeight="0dp"
-            android:footerDividersEnabled="false"
-            android:headerDividersEnabled="false"
-            android:listSelector="@android:color/transparent"
-            android:padding="12dp" />
-
-        <TextView
-            android:id="@+id/tvEmptyHome"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="상단 '파일' 버튼을 눌러 TXT 파일을 추가하세요."
-            android:textColor="#000000"
-            android:textSize="16sp" />
-    </FrameLayout>
-
-    <!-- 2. 파일 뷰어 화면 -->
-    <LinearLayout
-        android:id="@+id/viewerView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#FFFFFF"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <ScrollView
-            android:id="@+id/scrollView"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:overScrollMode="never"
-            android:scrollbars="vertical">
-
-            <TextView
-                android:id="@+id/tvContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.35"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="14dp"
-                android:textColor="#000000" />
-        </ScrollView>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#000000" />
-
-        <!-- 본문 하단 고정바: [❖ ↹ ▶ ⏮ ⏭ 오디오재생바 ........ 1/30] -->
+        <!-- 상세페이지 상단 헤더 (폴더명/재생목록명 및 뒤로가기) -->
         <LinearLayout
-            android:id="@+id/viewerBottomBar"
+            android:id="@+id/detailHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#FFFFFF"
-            android:gravity="center_vertical"
-            android:minHeight="40dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="4dp">
-
-            <TextView
-                android:id="@+id/btnAudioLink"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="34dp"
-                android:paddingHorizontal="8dp"
-                android:text="❖"
-                android:textColor="#000000" />
-
-            <TextView
-                android:id="@+id/btnAbRepeat"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="34dp"
-                android:paddingHorizontal="8dp"
-                android:text="↹"
-                android:textColor="#000000" />
-
-            <TextView
-                android:id="@+id/btnPlayPause"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="34dp"
-                android:paddingHorizontal="8dp"
-                android:text="▶"
-                android:textColor="#000000" />
-
-            <TextView
-                android:id="@+id/btnRewind"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="34dp"
-                android:paddingHorizontal="8dp"
-                android:text="⏮"
-                android:textColor="#000000" />
-
-            <TextView
-                android:id="@+id/btnForward"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="34dp"
-                android:paddingHorizontal="8dp"
-                android:text="⏭"
-                android:textColor="#000000" />
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingHorizontal="2dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/btnDetailBack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="◀ 뒤로"
+                    android:textColor="#000000"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDetailTitle"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="end|center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="폴더명"
+                    android:textColor="#000000"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvAbStatus"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:singleLine="true"
-                        android:textColor="#000000"
-                        android:textSize="10sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/tvAudioTime"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:text="오디오 없음"
-                        android:textColor="#000000"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <SeekBar
-                    android:id="@+id/seekBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:enabled="false"
-                    android:paddingHorizontal="4dp"
-                    android:paddingVertical="4dp" />
+                <TextView
+                    android:id="@+id/btnSelectAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="전체선택"
+                    android:textColor="#000000"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 페이지 번호: 맨 오른쪽, 자릿수가 늘어도 줄어들지 않는 넓은 공간 -->
-            <TextView
-                android:id="@+id/tvPageInfo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end|center_vertical"
-                android:minWidth="64dp"
-                android:paddingHorizontal="8dp"
-                android:singleLine="true"
-                android:text="1/1"
-                android:textColor="#000000" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#000000" />
         </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/lvMain"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@null"
+                android:dividerHeight="4dp"
+                android:listSelector="@android:color/transparent"
+                android:padding="12dp" />
+
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="상단 '추가' 버튼을 눌러 폴더를 등록하세요."
+                android:textColor="#000000"
+                android:textSize="16sp" />
+        </FrameLayout>
     </LinearLayout>
-    <!-- 3. 설정 화면: 상단 제목/저장 버튼은 고정, 아래 항목만 스크롤 -->
+
+    <!-- 2. 설정 화면 (요청된 7개 항목만 유지) -->
     <LinearLayout
         android:id="@+id/settingsView"
         android:layout_width="match_parent"
@@ -353,6 +193,7 @@
             android:paddingStart="16dp"
             android:paddingTop="16dp"
             android:paddingEnd="16dp">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -385,7 +226,6 @@
                 android:layout_height="1.5dp"
                 android:layout_marginBottom="18dp"
                 android:background="#000000" />
-
         </LinearLayout>
 
         <ScrollView
@@ -404,414 +244,203 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="16dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+
+                <!-- 1. 버튼 박스 높이 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="1. 버튼 박스 높이 (dp, 기본 40)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etBoxHeight"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                    <EditText
+                        android:id="@+id/etBtnTextSize"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                    <EditText
+                        android:id="@+id/etListTextSize"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+                <!-- 4. 목록 줄간격 넓이 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="4. 목록 줄간격 넓이 (dp, 기본 4)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etListSpacing"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- 5. 오디오 뒤로 빨리 시간 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="5. 오디오 뒤로 빨리 시간 (초, 기본 10)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etRewindSeconds"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:inputType="number"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- 6. 오디오 앞으로 빨리 시간 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="6. 오디오 앞으로 빨리 시간 (초, 기본 10)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etForwardSeconds"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="#000000" />
+
+                <!-- 7. 키보드 단축키 -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="7. 키보드 단축키 (재생바 ▶ ⏮ ⏭ ↹)"
+                    android:textColor="#000000"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="1. 버튼 박스 높이 (dp, 기본 40)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
+                    android:paddingTop="4dp"
+                    android:paddingBottom="6dp"
+                    android:text="지정 버튼을 누른 뒤 연결할 키를 누르세요. [저장]을 눌러야 적용됩니다. (블루투스/USB 하드웨어 키보드용)"
+                    android:textColor="#555555"
+                    android:textSize="13sp" />
 
-                <EditText
-                    android:id="@+id/etBoxHeight"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:id="@+id/keyMapContainer"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="2. 버튼 텍스트 크기 (sp, 기본 15)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etBtnTextSize"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="3. 목록 텍스트 크기 (sp, 기본 17)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etListTextSize"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="4. 목록 줄간격 넓이 (dp, 기본 4)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etListSpacing"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="5. 본문 텍스트 크기 (sp, 기본 20)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etBodyTextSize"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="6. 본문 줄간격 넓이 (배수, 기본 1.35)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etBodySpacing"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="7. 본문 문단간격 넓이 (배수, 기본 1)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etParaGap"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="8. 본문 페이지 번호 크기 (sp, 기본 14)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etPageTextSize"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionDone"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="9. 오디오 뒤로 빨리 시간 (초, 기본 10)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etRewindSeconds"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionNext"
-                    android:inputType="number"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="10. 오디오 앞으로 빨리 시간 (초, 기본 10)"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etForwardSeconds"
-                    android:layout_width="100dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center"
-                    android:imeOptions="actionDone"
-                    android:inputType="number"
-                    android:maxLines="1"
-                    android:minHeight="0dp"
-                    android:paddingVertical="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="#000000"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="14dp"
-                android:background="#000000" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="11. 키보드 단축키 (재생바 ▶ ⏮ ⏭ ↹)"
-                android:textColor="#000000"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="6dp"
-                android:paddingTop="4dp"
-                android:text="지정 버튼을 누른 뒤 연결할 키를 누르세요. [저장]을 눌러야 적용됩니다. (블루투스/USB 하드웨어 키보드용)"
-                android:textColor="#555555"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:id="@+id/keyMapContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                    android:orientation="vertical" />
 
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
-
-    <!-- 4. 하단 고정 탭바 (파일 목록 화면에서만 표시) -->
-    <LinearLayout
-        android:id="@+id/bottomBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#FFFFFF"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1.5dp"
-            android:background="#000000" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="6dp">
-
-            <TextView
-                android:id="@+id/btnSelect"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="선택"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnDelete"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="삭제"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnDeleteAll"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="전체삭제"
-                android:textColor="#000000"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
-</LinearLayout>
