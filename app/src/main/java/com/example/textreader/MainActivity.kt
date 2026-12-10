@@ -423,11 +423,16 @@ if (!isSettings) {
 refreshBrowserList()
 }
 }
+
+
 private fun updateTopTabStyle(btn: TextView, selected: Boolean) {
-btn.background = createBoxDrawable(bold = selected)
-btn.setTextColor(Color.BLACK)
-btn.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+    btn.background = createBoxDrawable(bold = selected)
+    btn.setTextColor(Color.BLACK)
+    btn.setTypeface(null, Typeface.BOLD)
 }
+
+
+
 private fun refreshBrowserList() {
 displayRows.clear()
 when (currentScreen) {
