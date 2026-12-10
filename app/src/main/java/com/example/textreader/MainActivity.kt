@@ -140,7 +140,7 @@ private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { chang
 val mp = mediaPlayer
 when (change) {
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-try { mp?.setVolume(0.3f, 0.3f) } catch (: Exception) { }
+try { mp?.setVolume(0.3f, 0.3f) } catch (_: Exception) { }
 }
 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
 try {
@@ -149,7 +149,7 @@ mp.pause()
 pausedByTransientLoss = true
 btnPlayPause.text = "▶"
 }
-} catch (: Exception) { }
+} catch (_: Exception) { }
 }
 AudioManager.AUDIOFOCUS_GAIN -> {
 try {
@@ -647,13 +647,13 @@ addView(input)
 AlertDialog.Builder(this)
 .setTitle("재생목록 만들기")
 .setView(container)
-.setPositiveButton("생성") { , _ ->
+.setPositiveButton("생성") { _, _ ->
 val name = input.text.toString().trim()
 if (name.isEmpty()) {
 Toast.makeText(this, "이름을 입력하세요.", Toast.LENGTH_SHORT).show()
 return@setPositiveButton
 }
-val newId = "pl" + System.currentTimeMillis()
+val newId = "pl_" + System.currentTimeMillis()
 playlistList.add(PlaylistItem(newId, name, mutableListOf()))
 saveData()
 refreshBrowserList()
@@ -899,10 +899,10 @@ checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
 PackageManager.PERMISSION_GRANTED
 ) {
 askedNotificationPermission = true
-try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (: Exception) { }
+try { notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) { }
 }
 AudioKeepAliveService.onStopRequested = { pausePlayback() }
-try { AudioKeepAliveService.start(this) } catch (: Exception) { }
+try { AudioKeepAliveService.start(this) } catch (_: Exception) { }
 }
 private fun stopKeepAlive() {
 try { AudioKeepAliveService.stop(this) } catch (_: Exception) { }
@@ -1041,8 +1041,8 @@ stopKeepAlive()
 val mp = mediaPlayer
 mediaPlayer = null
 isPlayerPrepared = false
-try { mp?.stop() } catch (: Exception) { }
-try { mp?.release() } catch (: Exception) { }
+try { mp?.stop() } catch (_: Exception) { }
+try { mp?.release() } catch (_: Exception) { }
 btnPlayPause.text = "▶"
 setAudioControlsEnabled(false)
 seekBar.progress = 0
