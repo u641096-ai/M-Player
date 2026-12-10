@@ -1141,8 +1141,15 @@ switchScreen(previousScreenBeforeSettings)
             b.setTextColor(Color.BLACK)
             b.setTypeface(null, Typeface.BOLD)
         }
-        tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.95f))
-        val timeTextSp = maxOf(8f, btnTextSizeSp * 0.85f)
+        
+     tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.95f))
+val titleLp = tvNowPlaying.layoutParams
+titleLp.height = dpToPx(maxOf(24f, maxOf(btnTextSizeSp * 1.7f, boxHeightDp * 0.65f)))
+tvNowPlaying.layoutParams = titleLp
+val timeTextSp = maxOf(8f, btnTextSizeSp * 0.85f)
+
+
+        
         tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
         tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
         lvMain.dividerHeight = 0
