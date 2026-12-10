@@ -109,7 +109,7 @@ private var listTextSizeSp = 17f
 private var listSpacingDp = 12f
 private var rewindSeconds = 10
 private var forwardSeconds = 10
-// 키보드 단축키 (0=▶, 1=❮ 이전곡, 2=❯ 다음곡, 3=⏮ 뒤로, 4=⏭ 앞으로, 5=↹ 구간반복)
+// 키보드 단축키 (0=▶, 1=❮ 이전곡, 2=❯ 다음곡, 3=⏮ 뒤로, 4=⏭ 앞으로, 5=⇔ 구간반복)
 private val keyCodes = IntArray(6)
 private val tempKeyCodes = IntArray(6)
 private val keyPrefNames = arrayOf(
@@ -126,13 +126,13 @@ private val keyActionLabels = arrayOf(
 "❯  다음 곡",
 "⏮  뒤로 건너뛰기",
 "⏭  앞으로 건너뛰기",
-"↹  구간 반복"
+"⇔   구간 반복"
 )
 private var capturingKeyIndex = -1
 // ───────── 오디오 & 큐(Queue) 상태 ─────────
 private var mediaPlayer: MediaPlayer? = null
 private var isPlayerPrepared = false
-private var isShuffleMode = true        // true = ❖ 평소랜덤, false = ✦ 변경순차
+private var isShuffleMode = true        // true = ✱ 평소랜덤, false = ✦ 변경순차
 private var activeQueue = mutableListOf<AudioTrack>()
 private var playOrder = mutableListOf<Int>()
 private var orderCursor = -1
@@ -353,8 +353,8 @@ val item = getItem(position)!!
 // 2) checkRightPx : ○ 표시의 오른쪽 여백 (기본 16dp, 제목과의 간격)
 // 3) padV         : 목록 위아래 줄간격 패딩 (설정창 4번 항목 값의 절반씩 상하 적용)
 // =========================================================================
-val checkLeftPx = dpToPx(23f)
-val checkRightPx = dpToPx(16f)
+val checkLeftPx = dpToPx(42f)
+val checkRightPx = dpToPx(12f)
 val padV = dpToPx(listSpacingDp / 2f)
 val isSelected = selectedIds.contains(item.id)
 tvCheck.text = if (isSelected) "◉" else "○"
@@ -699,7 +699,7 @@ dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
 dialog.window?.setBackgroundDrawable(createBoxDrawable(bold = true))
 dialog.show()
 }
-// ───────── C. 하단 고정 재생바 & 큐(랜덤 ❖ / 순차 ✦) 재생 ─────────
+// ───────── C. 하단 고정 재생바 & 큐(랜덤 ✱ / 순차 ✦) 재생 ─────────
 private fun setupAudioControls() {
 btnPlayMode.setOnClickListener {
 isShuffleMode = !isShuffleMode
@@ -726,7 +726,7 @@ override fun onStopTrackingTouch(sb: SeekBar?) {}
 setAudioControlsEnabled(false)
 }
 private fun updatePlayModeUI() {
-btnPlayMode.text = if (isShuffleMode) "❖" else "✦"
+btnPlayMode.text = if (isShuffleMode) "✱" else "✦"
 btnPlayMode.setTextColor(Color.BLACK)
 btnPlayMode.setTypeface(null, Typeface.BOLD)
 }
@@ -973,7 +973,7 @@ private fun startProgressUpdater() {
 uiHandler.removeCallbacks(progressRunnable)
 uiHandler.post(progressRunnable)
 }
-// ↹ A-B 구간 반복
+// ⇔ A-B 구간 반복
 private fun toggleAbRepeat() {
 val mp = mediaPlayer
 if (!isPlayerPrepared || mp == null) return
@@ -1121,11 +1121,19 @@ v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
 }
 tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
 viewerBottomBar.minimumHeight = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
+
+val fixedBtnWidthPx = dpToPx(maxOf(30f, btnTextSizeSp * 2.2f))
 for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
-b.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
-b.setTextColor(Color.BLACK)
-b.setTypeface(null, Typeface.BOLD)
+    val lp = b.layoutParams
+    lp.width = fixedBtnWidthPx
+    b.layoutParams = lp
+    b.setPadding(0, 0, 0, 0)
+    b.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+    b.setTextColor(Color.BLACK)
+    b.setTypeface(null, Typeface.BOLD)
 }
+
+
 tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.88f))
 val timeTextSp = maxOf(8f, btnTextSizeSp * 0.75f)
 tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
