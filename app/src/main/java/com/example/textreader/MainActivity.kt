@@ -1274,7 +1274,7 @@
             controller.isAppearanceLightStatusBars = true
             controller.isAppearanceLightNavigationBars = true
         }
-    }
+    
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
