@@ -278,6 +278,22 @@
                         android:textSize="16sp" />
                 </LinearLayout>
 
+                <!-- 2. 버튼 텍스트 크기 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="2. 버튼 텍스트 크기 (sp, 기본 15)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
                     <EditText
                         android:id="@+id/etBtnTextSize"
                         android:layout_width="100dp"
@@ -295,6 +311,22 @@
                         android:textSize="16sp" />
                 </LinearLayout>
 
+                <!-- 3. 목록 텍스트 크기 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="3. 목록 텍스트 크기 (sp, 기본 17)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
                     <EditText
                         android:id="@+id/etListTextSize"
                         android:layout_width="100dp"
@@ -311,6 +343,9 @@
                         android:textColor="#000000"
                         android:textSize="16sp" />
                 </LinearLayout>
+
+
+                
                 <!-- 4. 목록 줄간격 넓이 -->
                 <LinearLayout
                     android:layout_width="match_parent"
