@@ -418,7 +418,7 @@ android:background="#000000" />
 <TextView
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
-android:text="7. 키보드 단축키 (재생바 ▶ ❮ ❯ ⏮ ⏭ ↹)"
+android:text="7. 키보드 단축키 (재생바 ▶ ❮ ❯ ⏮ ⏭ ⇔)"
 android:textColor="#000000"
 android:textSize="16sp"
 android:textStyle="bold" />
@@ -469,7 +469,7 @@ android:text="재생 중인 곡 없음"
 android:textColor="#000000"
 android:textSize="13sp"
 android:textStyle="bold" />
-<!-- 하단 2열: [❖  ↹  ▶  ❮  ❯  ⏮  ⏭  오디오재생바] -->
+<!-- 하단 2열: [✱  ⇔  ▶  ❮  ❯  ⏮  ⏭  오디오재생바] -->
 <LinearLayout
 android:id="@+id/viewerBottomBar"
 android:layout_width="match_parent"
@@ -489,7 +489,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:minWidth="28dp"
 android:paddingHorizontal="6dp"
-android:text="❖"
+android:text="✱"
 android:textColor="#000000"
 android:textStyle="bold" />
 <TextView
@@ -500,7 +500,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:minWidth="28dp"
 android:paddingHorizontal="6dp"
-android:text="↹"
+android:text="⇔"
 android:textColor="#000000"
 android:textStyle="bold" />
 <TextView
