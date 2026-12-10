@@ -1105,84 +1105,81 @@ applyAllSizes()
 listAdapter.notifyDataSetChanged()
 switchScreen(previousScreenBeforeSettings)
 }
-private fun applyAllSizes() {
-val heightPx = dpToPx(boxHeightDp)
-val heightViews = listOf<TextView>(
-btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
-btnSaveSettings
-)
-for (v in heightViews) {
-val lp = v.layoutParams
-lp.height = heightPx
-v.layoutParams = lp
-v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
-}
-val subHeightPx = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
-for (v in listOf(btnDetailBack, btnSelectAll)) {
-val lp = v.layoutParams
-lp.height = subHeightPx
-v.layoutParams = lp
-v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
-}
-tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
-viewerBottomBar.minimumHeight = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
-
-val fixedBtnWidthPx = dpToPx(maxOf(30f, btnTextSizeSp * 2.2f))
-for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
-    val lp = b.layoutParams
-    lp.width = fixedBtnWidthPx
-    b.layoutParams = lp
-    b.setPadding(0, 0, 0, 0)
-    b.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
-    b.setTextColor(Color.BLACK)
-    b.setTypeface(null, Typeface.BOLD)
-}
 
 
-tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.95f))
-val timeTextSp = maxOf(8f, btnTextSizeSp * 0.85f)
-tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
-tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
-lvMain.dividerHeight = 0
-}
 
-        // ───────── 설정창 텍스트 크기 일괄 연동 추가 ─────────
-        val settingsLabelSp = maxOf(12f, listTextSizeSp * 0.94f) // 설정 항목 글씨 (목록 텍스트 크기 연동)
-        val settingsSubSp = maxOf(10f, btnTextSizeSp * 0.85f)    // 부가 설명 및 키 지정 버튼 (버튼 텍스트 크기 연동)
+    private fun applyAllSizes() {
+        val heightPx = dpToPx(boxHeightDp)
+        val heightViews = listOf<TextView>(
+            btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
+            btnSaveSettings
+        )
+        for (v in heightViews) {
+            val lp = v.layoutParams
+            lp.height = heightPx
+            v.layoutParams = lp
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+        }
 
-        // 1) 설정창 숫자 입력칸 6개
+        val subHeightPx = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
+        for (v in listOf(btnDetailBack, btnSelectAll)) {
+            val lp = v.layoutParams
+            lp.height = subHeightPx
+            v.layoutParams = lp
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
+        }
+        tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+
+        viewerBottomBar.minimumHeight = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
+        val fixedBtnWidthPx = dpToPx(maxOf(30f, btnTextSizeSp * 2.2f))
+        for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
+            val lp = b.layoutParams
+            lp.width = fixedBtnWidthPx
+            b.layoutParams = lp
+            b.setPadding(0, 0, 0, 0)
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+            b.setTextColor(Color.BLACK)
+            b.setTypeface(null, Typeface.BOLD)
+        }
+        tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.95f))
+        val timeTextSp = maxOf(8f, btnTextSizeSp * 0.85f)
+        tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
+        tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
+        lvMain.dividerHeight = 0
+
+        // ───────── 설정창 텍스트 크기 일괄 연동 ─────────
+        val settingsLabelSp = maxOf(12f, listTextSizeSp * 0.94f)
+        val settingsSubSp = maxOf(10f, btnTextSizeSp * 0.85f)
+
         for (et in listOf(etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing, etRewindSeconds, etForwardSeconds)) {
             et.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
         }
 
-        // 2) 설정창 ScrollView 내부 모든 텍스트 뷰 자동 크기 조절
         val scrollView = findViewById<android.widget.ScrollView>(R.id.settingsScrollView)
-        val contentLayout = scrollView.getChildAt(0) as? ViewGroup
+        val contentLayout = scrollView?.getChildAt(0) as? ViewGroup
         if (contentLayout != null) {
             for (i in 0 until contentLayout.childCount) {
                 val child = contentLayout.getChildAt(i)
                 if (child is TextView) {
-                    // 7번 단축키 제목 및 안내 문구
                     if (child.text.toString().startsWith("7.")) {
                         child.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsLabelSp)
                     } else {
                         child.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsSubSp)
                     }
                 } else if (child is ViewGroup && child.id != R.id.keyMapContainer) {
-                    // 1~6번 항목 왼쪽 이름 텍스트
                     val labelView = child.getChildAt(0) as? TextView
                     labelView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsLabelSp)
                 }
             }
         }
 
-        // 3) 7번 키보드 단축키 행 내부 텍스트 및 버튼 크기 연동
         for (i in 0 until keyMapContainer.childCount) {
             val row = keyMapContainer.getChildAt(i) as? ViewGroup ?: continue
             (row.getChildAt(0) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsLabelSp)
             (row.getChildAt(1) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsSubSp)
             (row.getChildAt(2) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsSubSp)
         }
+    }
 
 
 // ───────── 키보드 단축키 ─────────
