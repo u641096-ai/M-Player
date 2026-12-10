@@ -1,25 +1,25 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+＜?xml version="1.0" encoding="utf-8"?>
+＜LinearLayout xmlns:android="android.com"
 android:id="@+id/rootLayout"
 android:layout_width="match_parent"
 android:layout_height="match_parent"
 android:background="#FFFFFF"
 android:orientation="vertical">
-<!-- A. 상단 고정 탭바 -->
-<LinearLayout
+＜!-- A. 상단 고정 탭바 -->
+＜LinearLayout
 android:id="@+id/topBar"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:background="#FFFFFF"
 android:orientation="vertical">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:gravity="center_vertical"
 android:orientation="horizontal"
 android:paddingHorizontal="8dp"
 android:paddingVertical="6dp">
-<TextView
+＜TextView
 android:id="@+id/btnTabFolder"
 android:layout_width="0dp"
 android:layout_height="40dp"
@@ -29,7 +29,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:text="폴더"
 android:textColor="#000000" />
-<TextView
+＜TextView
 android:id="@+id/btnTabPlaylist"
 android:layout_width="0dp"
 android:layout_height="40dp"
@@ -39,7 +39,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:text="재생목록"
 android:textColor="#000000" />
-<TextView
+＜TextView
 android:id="@+id/btnAdd"
 android:layout_width="0dp"
 android:layout_height="40dp"
@@ -49,7 +49,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:text="추가"
 android:textColor="#000000" />
-<TextView
+＜TextView
 android:id="@+id/btnDelete"
 android:layout_width="0dp"
 android:layout_height="40dp"
@@ -59,7 +59,7 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:text="삭제"
 android:textColor="#000000" />
-<TextView
+＜TextView
 android:id="@+id/btnSettings"
 android:layout_width="0dp"
 android:layout_height="40dp"
@@ -69,14 +69,14 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:text="설정"
 android:textColor="#000000" />
-</LinearLayout>
-<View
+＜/LinearLayout>
+＜View
 android:layout_width="match_parent"
 android:layout_height="1.5dp"
 android:background="#000000" />
-</LinearLayout>
-<!-- 1. 메인 목록 화면 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 1. 메인 목록 화면 -->
+＜LinearLayout
 android:id="@+id/browserView"
 android:layout_width="match_parent"
 android:layout_height="0dp"
@@ -84,21 +84,21 @@ android:layout_weight="1"
 android:background="#FFFFFF"
 android:orientation="vertical"
 android:visibility="visible">
-<LinearLayout
+＜LinearLayout
 android:id="@+id/detailHeader"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:background="#FFFFFF"
 android:orientation="vertical"
 android:visibility="gone">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:gravity="center_vertical"
 android:orientation="horizontal"
 android:paddingHorizontal="12dp"
 android:paddingVertical="8dp">
-<TextView
+＜TextView
 android:id="@+id/btnDetailBack"
 android:layout_width="wrap_content"
 android:layout_height="36dp"
@@ -107,7 +107,7 @@ android:includeFontPadding="false"
 android:paddingHorizontal="12dp"
 android:text="← 뒤로"
 android:textColor="#000000" />
-<TextView
+＜TextView
 android:id="@+id/tvDetailTitle"
 android:layout_width="0dp"
 android:layout_height="wrap_content"
@@ -121,7 +121,7 @@ android:text="폴더명"
 android:textColor="#000000"
 android:textSize="17sp"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:id="@+id/btnSelectAll"
 android:layout_width="wrap_content"
 android:layout_height="36dp"
@@ -130,25 +130,25 @@ android:includeFontPadding="false"
 android:paddingHorizontal="10dp"
 android:text="전체선택"
 android:textColor="#000000" />
-</LinearLayout>
-<View
+＜/LinearLayout>
+＜View
 android:layout_width="match_parent"
 android:layout_height="1dp"
 android:background="#000000" />
-</LinearLayout>
-<FrameLayout
+＜/LinearLayout>
+＜FrameLayout
 android:layout_width="match_parent"
 android:layout_height="0dp"
 android:layout_weight="1">
-<ListView
+＜ListView
 android:id="@+id/lvMain"
 android:layout_width="match_parent"
 android:layout_height="match_parent"
 android:divider="@null"
-android:dividerHeight="4dp"
+android:dividerHeight="0dp"
 android:listSelector="@android:color/transparent"
-android:padding="12dp" />
-<TextView
+android:paddingVertical="8dp" />
+＜TextView
 android:id="@+id/tvEmpty"
 android:layout_width="match_parent"
 android:layout_height="match_parent"
@@ -157,10 +157,10 @@ android:padding="24dp"
 android:text="상단 '추가' 버튼을 눌러 폴더를 등록하세요."
 android:textColor="#000000"
 android:textSize="16sp" />
-</FrameLayout>
-</LinearLayout>
-<!-- 2. 설정 화면 -->
-<LinearLayout
+＜/FrameLayout>
+＜/LinearLayout>
+＜!-- 2. 설정 화면 -->
+＜LinearLayout
 android:id="@+id/settingsView"
 android:layout_width="match_parent"
 android:layout_height="0dp"
@@ -168,20 +168,20 @@ android:layout_weight="1"
 android:background="#FFFFFF"
 android:orientation="vertical"
 android:visibility="gone">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:orientation="vertical"
 android:paddingStart="16dp"
 android:paddingTop="16dp"
 android:paddingEnd="16dp">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:gravity="center_vertical"
 android:orientation="horizontal"
 android:paddingBottom="12dp">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
@@ -190,7 +190,7 @@ android:text="설정"
 android:textColor="#000000"
 android:textSize="20sp"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:id="@+id/btnSaveSettings"
 android:layout_width="wrap_content"
 android:layout_height="40dp"
@@ -200,14 +200,14 @@ android:paddingHorizontal="20dp"
 android:text="저장"
 android:textColor="#000000"
 android:textStyle="bold" />
-</LinearLayout>
-<View
+＜/LinearLayout>
+＜View
 android:layout_width="match_parent"
 android:layout_height="1.5dp"
 android:layout_marginBottom="18dp"
 android:background="#000000" />
-</LinearLayout>
-<ScrollView
+＜/LinearLayout>
+＜ScrollView
 android:id="@+id/settingsScrollView"
 android:layout_width="match_parent"
 android:layout_height="0dp"
@@ -215,28 +215,28 @@ android:layout_weight="1"
 android:fillViewport="false"
 android:overScrollMode="never"
 android:scrollbars="vertical">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:orientation="vertical"
 android:paddingStart="16dp"
 android:paddingEnd="16dp"
 android:paddingBottom="16dp">
-<!-- 1. 버튼 박스 높이 -->
-<LinearLayout
+＜!-- 1. 버튼 박스 높이 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:text="1. 버튼 박스 높이 (dp, 기본 40)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etBoxHeight"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -252,22 +252,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<!-- 2. 버튼 텍스트 크기 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 2. 버튼 텍스트 크기 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:text="2. 버튼 텍스트 크기 (sp, 기본 15)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etBtnTextSize"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -283,22 +283,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<!-- 3. 목록 텍스트 크기 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 3. 목록 텍스트 크기 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:text="3. 목록 텍스트 크기 (sp, 기본 17)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etListTextSize"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -314,22 +314,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<!-- 4. 목록 줄간격 넓이 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 4. 목록 줄간격 넓이 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
-android:text="4. 목록 줄간격 넓이 (dp, 기본 4)"
+android:text="4. 목록 줄간격 넓이 (dp, 기본 12)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etListSpacing"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -345,22 +345,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<!-- 5. 오디오 뒤로 빨리 시간 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 5. 오디오 뒤로 빨리 시간 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:text="5. 오디오 뒤로 빨리 시간 (초, 기본 10)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etRewindSeconds"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -376,22 +376,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<!-- 6. 오디오 앞으로 빨리 시간 -->
-<LinearLayout
+＜/LinearLayout>
+＜!-- 6. 오디오 앞으로 빨리 시간 -->
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:layout_marginBottom="14dp"
 android:gravity="center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:text="6. 오디오 앞으로 빨리 시간 (초, 기본 10)"
 android:textColor="#000000"
 android:textSize="16sp" />
-<EditText
+＜EditText
 android:id="@+id/etForwardSeconds"
 android:layout_width="100dp"
 android:layout_height="44dp"
@@ -407,22 +407,22 @@ android:selectAllOnFocus="true"
 android:singleLine="true"
 android:textColor="#000000"
 android:textSize="16sp" />
-</LinearLayout>
-<View
+＜/LinearLayout>
+＜View
 android:layout_width="match_parent"
 android:layout_height="1dp"
 android:layout_marginTop="6dp"
 android:layout_marginBottom="14dp"
 android:background="#000000" />
-<!-- 7. 키보드 단축키 -->
-<TextView
+＜!-- 7. 키보드 단축키 -->
+＜TextView
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
-android:text="7. 키보드 단축키 (재생바 ▶ ⏮ ⏭ ↹)"
+android:text="7. 키보드 단축키 (재생바 ▶ ❮ ❯ ⏮ ⏭ ↹)"
 android:textColor="#000000"
 android:textSize="16sp"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:paddingTop="4dp"
@@ -430,27 +430,27 @@ android:paddingBottom="6dp"
 android:text="지정 버튼을 누른 뒤 연결할 키를 누르세요. [저장]을 눌러야 적용됩니다. (블루투스/USB 하드웨어 키보드용)"
 android:textColor="#555555"
 android:textSize="13sp" />
-<LinearLayout
+＜LinearLayout
 android:id="@+id/keyMapContainer"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:orientation="vertical" />
-</LinearLayout>
-</ScrollView>
-</LinearLayout>
-<!-- C. 하단 고정 재생바 -->
-<LinearLayout
+＜/LinearLayout>
+＜/ScrollView>
+＜/LinearLayout>
+＜!-- C. 하단 고정 재생바 -->
+＜LinearLayout
 android:id="@+id/bottomPlayerContainer"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:background="#FFFFFF"
 android:orientation="vertical">
-<View
+＜View
 android:layout_width="match_parent"
 android:layout_height="1.5dp"
 android:background="#000000" />
-<!-- 상단 1열: [위치제목(폴더명, 재생목록명)] 파일명 (중앙정렬) -->
-<TextView
+＜!-- 상단 1열: [위치제목] 파일명 (상하 여백 축소 + 중앙정렬) -->
+＜TextView
 android:id="@+id/tvNowPlaying"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
@@ -461,92 +461,116 @@ android:gravity="center"
 android:includeFontPadding="false"
 android:marqueeRepeatLimit="marquee_forever"
 android:paddingHorizontal="10dp"
-android:paddingVertical="6dp"
+android:paddingTop="4dp"
+android:paddingBottom="1dp"
 android:scrollHorizontally="true"
 android:singleLine="true"
 android:text="재생 중인 곡 없음"
 android:textColor="#000000"
 android:textSize="13sp"
 android:textStyle="bold" />
-<!-- 하단 2열: [❖/✦  ↹  ▶  ⏮  ⏭  재생바] -->
-<LinearLayout
+＜!-- 하단 2열: [❖  ↹  ▶  ❮  ❯  ⏮  ⏭  오디오재생바] -->
+＜LinearLayout
 android:id="@+id/viewerBottomBar"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:background="#FFFFFF"
 android:gravity="center_vertical"
-android:minHeight="40dp"
+android:minHeight="36dp"
 android:orientation="horizontal"
 android:paddingHorizontal="4dp"
-android:paddingVertical="4dp">
-<TextView
+android:paddingTop="1dp"
+android:paddingBottom="3dp">
+＜TextView
 android:id="@+id/btnPlayMode"
 android:layout_width="wrap_content"
 android:layout_height="match_parent"
 android:gravity="center"
 android:includeFontPadding="false"
-android:minWidth="34dp"
-android:paddingHorizontal="8dp"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
 android:text="❖"
 android:textColor="#000000"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:id="@+id/btnAbRepeat"
 android:layout_width="wrap_content"
 android:layout_height="match_parent"
 android:gravity="center"
 android:includeFontPadding="false"
-android:minWidth="34dp"
-android:paddingHorizontal="8dp"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
 android:text="↹"
 android:textColor="#000000"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:id="@+id/btnPlayPause"
 android:layout_width="wrap_content"
 android:layout_height="match_parent"
 android:gravity="center"
 android:includeFontPadding="false"
-android:minWidth="34dp"
-android:paddingHorizontal="8dp"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
 android:text="▶"
 android:textColor="#000000"
 android:textStyle="bold" />
-<TextView
+＜TextView
+android:id="@+id/btnPrevTrack"
+android:layout_width="wrap_content"
+android:layout_height="match_parent"
+android:gravity="center"
+android:includeFontPadding="false"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
+android:text="❮"
+android:textColor="#000000"
+android:textStyle="bold" />
+＜TextView
+android:id="@+id/btnNextTrack"
+android:layout_width="wrap_content"
+android:layout_height="match_parent"
+android:gravity="center"
+android:includeFontPadding="false"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
+android:text="❯"
+android:textColor="#000000"
+android:textStyle="bold" />
+＜TextView
 android:id="@+id/btnRewind"
 android:layout_width="wrap_content"
 android:layout_height="match_parent"
 android:gravity="center"
 android:includeFontPadding="false"
-android:minWidth="34dp"
-android:paddingHorizontal="8dp"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
 android:text="⏮"
 android:textColor="#000000"
 android:textStyle="bold" />
-<TextView
+＜TextView
 android:id="@+id/btnForward"
 android:layout_width="wrap_content"
 android:layout_height="match_parent"
 android:gravity="center"
 android:includeFontPadding="false"
-android:minWidth="34dp"
-android:paddingHorizontal="8dp"
+android:minWidth="28dp"
+android:paddingHorizontal="6dp"
 android:text="⏭"
 android:textColor="#000000"
 android:textStyle="bold" />
-<LinearLayout
+＜LinearLayout
 android:layout_width="0dp"
 android:layout_height="wrap_content"
 android:layout_weight="1"
 android:gravity="center_vertical"
 android:orientation="vertical"
 android:paddingHorizontal="4dp">
-<LinearLayout
+＜LinearLayout
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:gravity="end|center_vertical"
 android:orientation="horizontal">
-<TextView
+＜TextView
 android:id="@+id/tvAbStatus"
 android:layout_width="0dp"
 android:layout_height="wrap_content"
@@ -555,9 +579,9 @@ android:ellipsize="end"
 android:includeFontPadding="false"
 android:singleLine="true"
 android:textColor="#000000"
-android:textSize="10sp"
+android:textSize="11sp"
 android:visibility="gone" />
-<TextView
+＜TextView
 android:id="@+id/tvAudioTime"
 android:layout_width="wrap_content"
 android:layout_height="wrap_content"
@@ -566,15 +590,15 @@ android:singleLine="true"
 android:text="00:00 / 00:00"
 android:textColor="#000000"
 android:textSize="11sp" />
-</LinearLayout>
-<SeekBar
+＜/LinearLayout>
+＜SeekBar
 android:id="@+id/seekBar"
 android:layout_width="match_parent"
 android:layout_height="wrap_content"
 android:enabled="false"
 android:paddingHorizontal="4dp"
-android:paddingVertical="4dp" />
-</LinearLayout>
-</LinearLayout>
-</LinearLayout>
-</LinearLayout>
+android:paddingVertical="2dp" />
+＜/LinearLayout>
+＜/LinearLayout>
+＜/LinearLayout>
+＜/LinearLayout>
