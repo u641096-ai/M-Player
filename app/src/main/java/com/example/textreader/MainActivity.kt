@@ -1,4 +1,160 @@
-    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
+package com.example.textreader
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.documentfile.provider.DocumentFile
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+
+    // ───────── 뷰 ─────────
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var topBar: LinearLayout
+    private lateinit var browserView: LinearLayout
+    private lateinit var detailHeader: LinearLayout
+    private lateinit var settingsView: LinearLayout
+    private lateinit var bottomPlayerContainer: LinearLayout
+
+    // A. 상단 탭바 5개 버튼
+    private lateinit var btnTabFolder: TextView
+    private lateinit var btnTabPlaylist: TextView
+    private lateinit var btnAdd: TextView
+    private lateinit var btnDelete: TextView
+    private lateinit var btnSettings: TextView
+
+    // 상세페이지 헤더 & 리스트
+    private lateinit var btnDetailBack: TextView
+    private lateinit var tvDetailTitle: TextView
+    private lateinit var btnSelectAll: TextView
+    private lateinit var lvMain: ListView
+    private lateinit var tvEmpty: TextView
+
+    // C. 하단 고정 재생바
+    private lateinit var tvNowPlaying: TextView
+    private lateinit var viewerBottomBar: LinearLayout
+    private lateinit var btnPlayMode: TextView
+    private lateinit var btnAbRepeat: TextView
+    private lateinit var btnPlayPause: TextView
+    private lateinit var btnRewind: TextView
+    private lateinit var btnForward: TextView
+    private lateinit var tvAbStatus: TextView
+    private lateinit var tvAudioTime: TextView
+    private lateinit var seekBar: SeekBar
+
+    // D. 설정 화면 뷰 (7개 항목)
+    private lateinit var btnSaveSettings: TextView
+    private lateinit var etBoxHeight: EditText
+    private lateinit var etBtnTextSize: EditText
+    private lateinit var etListTextSize: EditText
+    private lateinit var etListSpacing: EditText
+    private lateinit var etRewindSeconds: EditText
+    private lateinit var etForwardSeconds: EditText
+    private lateinit var keyMapContainer: LinearLayout
+    private lateinit var keyMapBtns: Array<TextView>
+
+    // ───────── 데이터 모델 ─────────
+    data class AudioTrack(val uri: String, val name: String, val folderId: String)
+    data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList<AudioTrack>)
+    data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList<String>)
+
+    enum class DisplayType { FOLDER, PLAYLIST, TRACK }
+    data class DisplayRow(
+        val id: String,
+        val title: String,
+        val subInfo: String,
+        val type: DisplayType,
+        val track: AudioTrack? = null
+    )
+
+    private val folderList = mutableListOf<FolderItem>()
+    private val playlistList = mutableListOf<PlaylistItem>()
+    private val displayRows = mutableListOf<DisplayRow>()
+    private lateinit var listAdapter: ArrayAdapter<DisplayRow>
+
+    private var currentScreen = "FOLDER"
+    private var previousScreenBeforeSettings = "FOLDER"
+    private var currentDetailId = ""
+    private val selectedIds = mutableSetOf<String>()
+
+    // ───────── 설정 값 ─────────
+    private var boxHeightDp = 40f
+    private var btnTextSizeSp = 15f
+    private var listTextSizeSp = 17f
+    private var listSpacingDp = 4f
+    private var rewindSeconds = 10
+    private var forwardSeconds = 10
+
+    // 키보드 단축키 (0=▶, 1=⏮, 2=⏭, 3=↹ 구간 반복)
+    private val keyCodes = IntArray(4)
+    private val tempKeyCodes = IntArray(4)
+    private val keyPrefNames = arrayOf("key_play", "key_rewind", "key_forward", "key_ab_repeat")
+    private val keyActionLabels = arrayOf(
+        "▶  재생 / 일시정지",
+        "⏮  뒤로 건너뛰기",
+        "⏭  앞으로 건너뛰기",
+        "↹  구간 반복"
+    )
+    private var capturingKeyIndex = -1
+
+    // ───────── 오디오 & 큐(Queue) 상태 ─────────
+    private var mediaPlayer: MediaPlayer? = null
+    private var isPlayerPrepared = false
+    private var isShuffleMode = false       // false = ✦ 순차재생, true = ❖ 랜덤재생
+    private var activeQueue = mutableListOf<AudioTrack>()
+    private var playOrder = mutableListOf<Int>()
+    private var orderCursor = -1
+    private var playingContextTitle = ""
+    private var currentTrackUri = ""
+
+    private var abRepeatState = 0
+    private var abStartMs = -1
+    private var abEndMs = -1
+    private var lastTimeUiUpdate = 0L
+
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var pausedByTransientLoss = false
+    private var askedNotificationPermission = false
+
+    private val prefs by lazy { getSharedPreferences("MusicPlayerPrefs", Context.MODE_PRIVATE) }
+
+private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
         val mp = mediaPlayer
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
