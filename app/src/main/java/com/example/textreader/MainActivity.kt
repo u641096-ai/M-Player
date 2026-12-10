@@ -1130,7 +1130,11 @@ switchScreen(previousScreenBeforeSettings)
         }
         tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
 
-        viewerBottomBar.minimumHeight = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
+        val bottomBarLp = viewerBottomBar.layoutParams
+bottomBarLp.height = maxOf(dpToPx(38f), maxOf((heightPx * 0.95f).toInt(), dpToPx(btnTextSizeSp * 2.4f)))
+viewerBottomBar.layoutParams = bottomBarLp
+
+      
         val fixedBtnWidthPx = dpToPx(maxOf(30f, btnTextSizeSp * 2.2f))
         for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
             val lp = b.layoutParams
