@@ -353,7 +353,7 @@ val item = getItem(position)!!
 // 2) checkRightPx : ○ 표시의 오른쪽 여백 (기본 16dp, 제목과의 간격)
 // 3) padV         : 목록 위아래 줄간격 패딩 (설정창 4번 항목 값의 절반씩 상하 적용)
 // =========================================================================
-val checkLeftPx = dpToPx(42f)
+val checkLeftPx = dpToPx(36f)
 val checkRightPx = dpToPx(12f)
 val padV = dpToPx(listSpacingDp / 2f)
 val isSelected = selectedIds.contains(item.id)
@@ -367,7 +367,7 @@ selectedIds.remove(item.id)
 notifyDataSetChanged()
 }
 val isPlayingThis = item.type == DisplayType.TRACK && item.id == currentTrackUri
-val prefix = if (isPlayingThis) "▶ " else ""
+val prefix = if (isPlayingThis) "➤ " else ""
 tvTitle.text = prefix + item.title + item.subInfo
 tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
 tvTitle.setTypeface(null, if (isPlayingThis) Typeface.BOLD else Typeface.NORMAL)
@@ -1134,8 +1134,8 @@ for (b in listOf(btnPlayMode, btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTr
 }
 
 
-tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.88f))
-val timeTextSp = maxOf(8f, btnTextSizeSp * 0.75f)
+tvNowPlaying.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(11f, btnTextSizeSp * 0.95f))
+val timeTextSp = maxOf(8f, btnTextSizeSp * 0.85f)
 tvAudioTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
 tvAbStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeTextSp)
 lvMain.dividerHeight = 0
