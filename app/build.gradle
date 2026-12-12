@@ -15,6 +15,12 @@ android {
         versionName "1.0"
     }
 
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "M-Player-${variant.name}.apk"
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
