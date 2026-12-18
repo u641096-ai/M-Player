@@ -57,7 +57,7 @@ class LyricsTextView @JvmOverloads constructor(
         isDraggingSelection = true
         parent?.requestDisallowInterceptTouchEvent(true)
         invalidate()
-        onSelectionChanged?.invoke(hasSelection())
+        onSelectionChanged?.invoke(hasBracketSelection())
     }
 
     init {
@@ -65,13 +65,13 @@ class LyricsTextView @JvmOverloads constructor(
         highlightColor = Color.TRANSPARENT
     }
 
-    fun hasSelection(): Boolean {
+    fun hasBracketSelection(): Boolean {
         val len = text?.length ?: 0
         return selStart in 0 until len && selEnd in (selStart + 1)..len
     }
 
     fun getSelectedText(): String {
-        if (!hasSelection()) return ""
+        if (!hasBracketSelection()) return ""
         return text.subSequence(selStart, selEnd).toString()
     }
 
@@ -102,7 +102,7 @@ class LyricsTextView @JvmOverloads constructor(
                 isDraggingSelection = false
                 dragTarget = DragTarget.NONE
 
-                if (hasSelection()) {
+                if (hasBracketSelection()) {
                     val distStart = if (startHandleX >= 0f) hypot(downX - startHandleX, downY - startHandleY) else Float.MAX_VALUE
                     val distEnd = if (endHandleX >= 0f) hypot(downX - endHandleX, downY - endHandleY) else Float.MAX_VALUE
                     if (distStart <= handleRadiusPx || distEnd <= handleRadiusPx) {
@@ -159,11 +159,11 @@ class LyricsTextView @JvmOverloads constructor(
                 if (isDraggingSelection || dragTarget != DragTarget.NONE) {
                     isDraggingSelection = false
                     dragTarget = DragTarget.NONE
-                    onSelectionChanged?.invoke(hasSelection())
+                    onSelectionChanged?.invoke(hasBracketSelection())
                     return true
                 }
 
-                if (!movedTooFar && hasSelection()) {
+                if (!movedTooFar && hasBracketSelection()) {
                     val tapOff = getSafeOffset(event.x, event.y).coerceIn(0, len)
                     if (tapOff > selStart) {
                         selEnd = tapOff
@@ -171,7 +171,7 @@ class LyricsTextView @JvmOverloads constructor(
                         selStart = tapOff
                     }
                     invalidate()
-                    onSelectionChanged?.invoke(hasSelection())
+                    onSelectionChanged?.invoke(hasBracketSelection())
                 }
                 return true
             }
@@ -189,7 +189,7 @@ class LyricsTextView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (!hasSelection()) return
+        if (!hasBracketSelection()) return
         val tvLayout = layout ?: return
 
         val fm = paint.fontMetrics
