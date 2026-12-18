@@ -25,6 +25,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
@@ -47,8 +48,7 @@ class MainActivity : AppCompatActivity() {
     // ───────── 뷰 ─────────
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
-    private lateinit var browserView: LinearLayout
-    private lateinit var detailHeader: LinearLayout
+    private lateinit var browserView: FrameLayout
     private lateinit var lyricsContentView: ScrollView
     private lateinit var settingsView: LinearLayout
     private lateinit var bottomPlayerContainer: LinearLayout
@@ -61,10 +61,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnDelete: TextView
     private lateinit var btnSettings: TextView
 
-    // 상세페이지 헤더 & 리스트
-    private lateinit var btnDetailBack: TextView
-    private lateinit var tvDetailTitle: TextView
-    private lateinit var btnSelectAll: TextView
+    // 리스트
     private lateinit var lvMain: ListView
     private lateinit var tvEmpty: TextView
 
@@ -86,7 +83,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvAudioTime: TextView
     private lateinit var seekBar: SeekBar
 
-    // D. 설정 화면 뷰 (7개 항목)
+    // D. 설정 화면 뷰 (10개 항목)
     private lateinit var btnSaveSettings: TextView
     private lateinit var etBoxHeight: EditText
     private lateinit var etBtnTextSize: EditText
@@ -94,6 +91,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etListSpacing: EditText
     private lateinit var etRewindSeconds: EditText
     private lateinit var etForwardSeconds: EditText
+    private lateinit var etLyricsTextSize: EditText
+    private lateinit var etLyricsLineSpacing: EditText
+    private lateinit var etLyricsParagraphSpacing: EditText
     private lateinit var keyMapContainer: LinearLayout
     private lateinit var keyMapBtns: Array<TextView>
 
@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
     data class AudioTrack(val uri: String, val name: String, val folderId: String)
     data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList<AudioTrack>)
     data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList<String>)
-    enum class DisplayType { FOLDER, PLAYLIST, LYRICS, TRACK }
+    enum class DisplayType { FOLDER, PLAYLIST, LYRICS, TRACK, HEADER }
     data class DisplayRow(
         val id: String,
         val title: String,
@@ -120,6 +120,8 @@ class MainActivity : AppCompatActivity() {
     private var previousScreenBeforeSettings = "FOLDER"
     private var currentDetailId = ""
     private val selectedIds = mutableSetOf<String>()
+    private var currentLyricsRawText = ""
+    private var currentLyricsHasContent = false
 
     // ───────── 설정 값 ─────────
     private var boxHeightDp = 40f
@@ -128,6 +130,9 @@ class MainActivity : AppCompatActivity() {
     private var listSpacingDp = 12f
     private var rewindSeconds = 10
     private var forwardSeconds = 10
+    private var lyricsTextSizeSp = 17f
+    private var lyricsLineSpacingDp = 6f
+    private var lyricsParagraphSpacingDp = 16f
 
     // 키보드 단축키 (0=▶, 1=❮ 이전곡, 2=❯ 다음곡, 3=⏮ 뒤로, 4=⏭ 앞으로, 5=⇔ 구간반복)
     private val keyCodes = IntArray(6)
@@ -299,16 +304,18 @@ class MainActivity : AppCompatActivity() {
     private fun applyButtonBorders() {
         val boxViews = listOf<View>(
             btnTabFolder, btnTabPlaylist, btnTabLyrics, btnAdd, btnDelete, btnSettings,
-            btnDetailBack, btnSelectAll, btnSaveSettings,
+            btnSaveSettings,
             etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
-            etRewindSeconds, etForwardSeconds
+            etRewindSeconds, etForwardSeconds,
+            etLyricsTextSize, etLyricsLineSpacing, etLyricsParagraphSpacing
         )
         for (v in boxViews) {
             v.background = createBoxDrawable()
         }
         val inputs = listOf(
             etBoxHeight, etBtnTextSize, etListTextSize,
-            etListSpacing, etRewindSeconds, etForwardSeconds
+            etListSpacing, etRewindSeconds, etForwardSeconds,
+            etLyricsTextSize, etLyricsLineSpacing, etLyricsParagraphSpacing
         )
         for (e in inputs) {
             e.setPadding(dpToPx(10f), 0, dpToPx(10f), 0)
@@ -330,7 +337,6 @@ class MainActivity : AppCompatActivity() {
         rootLayout = findViewById(R.id.rootLayout)
         topBar = findViewById(R.id.topBar)
         browserView = findViewById(R.id.browserView)
-        detailHeader = findViewById(R.id.detailHeader)
         lyricsContentView = findViewById(R.id.lyricsContentView)
         settingsView = findViewById(R.id.settingsView)
         bottomPlayerContainer = findViewById(R.id.bottomPlayerContainer)
@@ -342,9 +348,6 @@ class MainActivity : AppCompatActivity() {
         btnDelete = findViewById(R.id.btnDelete)
         btnSettings = findViewById(R.id.btnSettings)
 
-        btnDetailBack = findViewById(R.id.btnDetailBack)
-        tvDetailTitle = findViewById(R.id.tvDetailTitle)
-        btnSelectAll = findViewById(R.id.btnSelectAll)
         lvMain = findViewById(R.id.lvMain)
         tvEmpty = findViewById(R.id.tvEmpty)
 
@@ -371,13 +374,46 @@ class MainActivity : AppCompatActivity() {
         etListSpacing = findViewById(R.id.etListSpacing)
         etRewindSeconds = findViewById(R.id.etRewindSeconds)
         etForwardSeconds = findViewById(R.id.etForwardSeconds)
+        etLyricsTextSize = findViewById(R.id.etLyricsTextSize)
+        etLyricsLineSpacing = findViewById(R.id.etLyricsLineSpacing)
+        etLyricsParagraphSpacing = findViewById(R.id.etLyricsParagraphSpacing)
         keyMapContainer = findViewById(R.id.keyMapContainer)
     }
 
-    // ───────── B. 목록 렌더링 (○ / ◉ 개별 선택 + 본문 터치 분리) ─────────
+    // ───────── B. 목록 렌더링 (상세 상단 [ 이름 ] 스크롤 + ○ / ◉ 개별 선택) ─────────
     private fun setupListView() {
         listAdapter = object : ArrayAdapter<DisplayRow>(this, 0, displayRows) {
+            override fun getViewTypeCount(): Int = 2
+
+            override fun getItemViewType(position: Int): Int {
+                return if (getItem(position)?.type == DisplayType.HEADER) 0 else 1
+            }
+
+            override fun isEnabled(position: Int): Boolean {
+                return getItem(position)?.type != DisplayType.HEADER
+            }
+
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val item = getItem(position)!!
+
+                if (item.type == DisplayType.HEADER) {
+                    val headerTv = if (convertView is TextView) {
+                        convertView
+                    } else {
+                        TextView(context).apply {
+                            setTextColor(Color.BLACK)
+                            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                            includeFontPadding = false
+                            setTypeface(null, Typeface.BOLD)
+                            setBackgroundColor(Color.WHITE)
+                        }
+                    }
+                    headerTv.text = item.title
+                    headerTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+                    headerTv.setPadding(dpToPx(16f), dpToPx(6f), dpToPx(16f), dpToPx(14f))
+                    return headerTv
+                }
+
                 val rowLayout: LinearLayout
                 val tvCheck: TextView
                 val tvTitle: TextView
@@ -408,7 +444,6 @@ class MainActivity : AppCompatActivity() {
                     rowLayout.addView(tvTitle)
                 }
 
-                val item = getItem(position)!!
                 val checkLeftPx = dpToPx(16f)
                 val checkRightPx = dpToPx(8f)
                 val padV = dpToPx(listSpacingDp / 2f)
@@ -442,6 +477,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleRowTitleClick(item: DisplayRow) {
         when (item.type) {
+            DisplayType.HEADER -> Unit
             DisplayType.FOLDER -> {
                 currentDetailId = item.id
                 switchScreen("DETAIL_FOLDER")
@@ -469,17 +505,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLyricsViewer(uriStr: String, fileName: String) {
-        tvLyricsTitle.text = fileName
+        tvLyricsTitle.text = "[ $fileName ]"
+        currentLyricsRawText = ""
+        currentLyricsHasContent = false
         tvLyricsBody.text = "불러오는 중..."
         switchScreen("LYRICS_VIEW")
         lyricsContentView.post { lyricsContentView.scrollTo(0, 0) }
         lyricsManager.readTextAsync(uriStr) { result ->
             if (isFinishing || isDestroyed) return@readTextAsync
             result.onSuccess { text ->
-                tvLyricsBody.text = if (text.isEmpty()) "(내용이 없는 빈 파일입니다.)" else text
+                if (text.isEmpty()) {
+                    currentLyricsRawText = ""
+                    currentLyricsHasContent = false
+                    tvLyricsBody.text = "(내용이 없는 빈 파일입니다.)"
+                } else {
+                    currentLyricsRawText = text
+                    currentLyricsHasContent = true
+                    renderCurrentLyricsBody()
+                }
             }.onFailure {
+                currentLyricsRawText = ""
+                currentLyricsHasContent = false
                 tvLyricsBody.text = "파일을 읽을 수 없습니다.\n(파일이 이동되었거나 접근 권한이 만료되었을 수 있습니다.)"
             }
+        }
+    }
+
+    private fun renderCurrentLyricsBody() {
+        tvLyricsBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, lyricsTextSizeSp)
+        tvLyricsBody.setLineSpacing(dpToPx(lyricsLineSpacingDp).toFloat(), 1.0f)
+        if (currentLyricsHasContent) {
+            val gapPx = dpToPx(lyricsParagraphSpacingDp)
+            tvLyricsBody.text = lyricsManager.formatLyricsText(currentLyricsRawText, gapPx)
         }
     }
 
@@ -519,7 +576,6 @@ class MainActivity : AppCompatActivity() {
         displayRows.clear()
         when (currentScreen) {
             "FOLDER" -> {
-                detailHeader.visibility = View.GONE
                 for (f in folderList) {
                     displayRows.add(
                         DisplayRow(
@@ -533,7 +589,6 @@ class MainActivity : AppCompatActivity() {
                 tvEmpty.text = "상단 '추가' 버튼을 눌러 폴더를 지정하세요."
             }
             "PLAYLIST" -> {
-                detailHeader.visibility = View.GONE
                 for (p in playlistList) {
                     displayRows.add(
                         DisplayRow(
@@ -547,7 +602,6 @@ class MainActivity : AppCompatActivity() {
                 tvEmpty.text = "상단 '추가' 버튼을 눌러 새 선곡을 만드세요."
             }
             "LYRICS" -> {
-                detailHeader.visibility = View.GONE
                 for (l in lyricsManager.lyricsList) {
                     displayRows.add(
                         DisplayRow(
@@ -566,8 +620,14 @@ class MainActivity : AppCompatActivity() {
                     switchScreen("FOLDER")
                     return
                 }
-                detailHeader.visibility = View.VISIBLE
-                tvDetailTitle.text = folder.name
+                displayRows.add(
+                    DisplayRow(
+                        id = "__HEADER__",
+                        title = "[ " + folder.name + " ]",
+                        subInfo = "",
+                        type = DisplayType.HEADER
+                    )
+                )
                 for (t in folder.tracks) {
                     displayRows.add(
                         DisplayRow(
@@ -587,8 +647,14 @@ class MainActivity : AppCompatActivity() {
                     switchScreen("PLAYLIST")
                     return
                 }
-                detailHeader.visibility = View.VISIBLE
-                tvDetailTitle.text = playlist.name
+                displayRows.add(
+                    DisplayRow(
+                        id = "__HEADER__",
+                        title = "[ " + playlist.name + " ]",
+                        subInfo = "",
+                        type = DisplayType.HEADER
+                    )
+                )
                 val trackMap = getAllTracksMap()
                 for (u in playlist.trackUris) {
                     val t = trackMap[u] ?: continue
@@ -606,7 +672,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         listAdapter.notifyDataSetChanged()
-        tvEmpty.visibility = if (displayRows.isEmpty()) View.VISIBLE else View.GONE
+        val hasContent = displayRows.any { it.type != DisplayType.HEADER }
+        tvEmpty.visibility = if (hasContent) View.GONE else View.VISIBLE
     }
 
     private fun getAllTracksMap(): Map<String, AudioTrack> {
@@ -651,19 +718,6 @@ class MainActivity : AppCompatActivity() {
             }
             fillSettingsInputs()
             switchScreen("SETTINGS")
-        }
-        btnDetailBack.setOnClickListener {
-            if (currentScreen == "DETAIL_FOLDER") switchScreen("FOLDER")
-            else if (currentScreen == "DETAIL_PLAYLIST") switchScreen("PLAYLIST")
-        }
-        btnSelectAll.setOnClickListener {
-            if (selectedIds.size == displayRows.size && displayRows.isNotEmpty()) {
-                selectedIds.clear()
-            } else {
-                selectedIds.clear()
-                for (r in displayRows) selectedIds.add(r.id)
-            }
-            listAdapter.notifyDataSetChanged()
         }
         btnSaveSettings.setOnClickListener { saveSettings() }
     }
@@ -1209,7 +1263,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ───────── D. 설정창 (7개 항목) ─────────
+    // ───────── D. 설정창 (10개 항목) ─────────
     private fun fmt(v: Float): String =
         if (v % 1f == 0f) v.toInt().toString() else v.toString()
 
@@ -1220,6 +1274,9 @@ class MainActivity : AppCompatActivity() {
         etListSpacing.setText(fmt(listSpacingDp))
         etRewindSeconds.setText(rewindSeconds.toString())
         etForwardSeconds.setText(forwardSeconds.toString())
+        etLyricsTextSize.setText(fmt(lyricsTextSizeSp))
+        etLyricsLineSpacing.setText(fmt(lyricsLineSpacingDp))
+        etLyricsParagraphSpacing.setText(fmt(lyricsParagraphSpacingDp))
         for (i in keyCodes.indices) tempKeyCodes[i] = keyCodes[i]
         capturingKeyIndex = -1
         updateKeyMapButtons()
@@ -1242,6 +1299,9 @@ class MainActivity : AppCompatActivity() {
         listSpacingDp = parseInput(etListSpacing, listSpacingDp, 0f, 60f)
         rewindSeconds = parseIntInput(etRewindSeconds, rewindSeconds, 1, 600)
         forwardSeconds = parseIntInput(etForwardSeconds, forwardSeconds, 1, 600)
+        lyricsTextSizeSp = parseInput(etLyricsTextSize, lyricsTextSizeSp, 8f, 60f)
+        lyricsLineSpacingDp = parseInput(etLyricsLineSpacing, lyricsLineSpacingDp, 0f, 60f)
+        lyricsParagraphSpacingDp = parseInput(etLyricsParagraphSpacing, lyricsParagraphSpacingDp, 0f, 120f)
 
         for (i in keyCodes.indices) keyCodes[i] = tempKeyCodes[i]
         capturingKeyIndex = -1
@@ -1254,6 +1314,9 @@ class MainActivity : AppCompatActivity() {
             .putFloat("list_spacing_dp", listSpacingDp)
             .putInt("audio_rewind_seconds", rewindSeconds)
             .putInt("audio_forward_seconds", forwardSeconds)
+            .putFloat("lyrics_text_size", lyricsTextSizeSp)
+            .putFloat("lyrics_line_spacing_dp", lyricsLineSpacingDp)
+            .putFloat("lyrics_paragraph_spacing_dp", lyricsParagraphSpacingDp)
             .apply()
 
         hideKeyboard()
@@ -1276,16 +1339,8 @@ class MainActivity : AppCompatActivity() {
             v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
         }
 
-        val subHeightPx = maxOf(dpToPx(32f), (heightPx * 0.85f).toInt())
-        for (v in listOf(btnDetailBack, btnSelectAll)) {
-            val lp = v.layoutParams
-            lp.height = subHeightPx
-            v.layoutParams = lp
-            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
-        }
-        tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
         tvLyricsTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
-        tvLyricsBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+        renderCurrentLyricsBody()
 
         val bottomBarLp = viewerBottomBar.layoutParams
         bottomBarLp.height = maxOf(dpToPx(38f), maxOf((heightPx * 0.95f).toInt(), dpToPx(btnTextSizeSp * 2.4f)))
@@ -1316,7 +1371,11 @@ class MainActivity : AppCompatActivity() {
         val settingsLabelSp = maxOf(12f, listTextSizeSp * 0.94f)
         val settingsSubSp = maxOf(10f, btnTextSizeSp * 0.85f)
 
-        for (et in listOf(etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing, etRewindSeconds, etForwardSeconds)) {
+        for (et in listOf(
+            etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
+            etRewindSeconds, etForwardSeconds,
+            etLyricsTextSize, etLyricsLineSpacing, etLyricsParagraphSpacing
+        )) {
             et.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
         }
 
@@ -1326,7 +1385,7 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until contentLayout.childCount) {
                 val child = contentLayout.getChildAt(i)
                 if (child is TextView) {
-                    if (child.text.toString().startsWith("7.")) {
+                    if (child.text.toString().startsWith("10.")) {
                         child.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsLabelSp)
                     } else {
                         child.setTextSize(TypedValue.COMPLEX_UNIT_SP, settingsSubSp)
@@ -1498,6 +1557,9 @@ class MainActivity : AppCompatActivity() {
         listSpacingDp = prefs.getFloat("list_spacing_dp", 12f)
         rewindSeconds = prefs.getInt("audio_rewind_seconds", 10).coerceIn(1, 600)
         forwardSeconds = prefs.getInt("audio_forward_seconds", 10).coerceIn(1, 600)
+        lyricsTextSizeSp = prefs.getFloat("lyrics_text_size", 17f)
+        lyricsLineSpacingDp = prefs.getFloat("lyrics_line_spacing_dp", 6f)
+        lyricsParagraphSpacingDp = prefs.getFloat("lyrics_paragraph_spacing_dp", 16f)
         playMode = if (prefs.contains("play_mode")) {
             prefs.getInt("play_mode", PLAY_MODE_SHUFFLE).coerceIn(0, 2)
         } else {
