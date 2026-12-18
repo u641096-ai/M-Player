@@ -124,47 +124,92 @@
             android:textSize="16sp" />
     </FrameLayout>
 
-    <!-- 2. 가사 텍스트 보기 화면 (상단 제목 고정 없이 전체 스크롤, 구분선 없음) -->
-    <ScrollView
-        android:id="@+id/lyricsContentView"
+    <!-- 2. 가사 텍스트 보기 화면 (상단 제목 고정 없이 전체 스크롤 + [ ] 복사 바) -->
+    <FrameLayout
+        android:id="@+id/lyricsContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="#FFFFFF"
-        android:overScrollMode="never"
-        android:scrollbars="vertical"
         android:visibility="gone">
 
-        <LinearLayout
+        <ScrollView
+            android:id="@+id/lyricsContentView"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp">
+            android:layout_height="match_parent"
+            android:background="#FFFFFF"
+            android:overScrollMode="never"
+            android:scrollbars="vertical">
 
-            <TextView
-                android:id="@+id/tvLyricsTitle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="start|center_vertical"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="64dp">
+
+                <TextView
+                    android:id="@+id/tvLyricsTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="6dp"
+                    android:paddingBottom="14dp"
+                    android:text="[ 파일명 ]"
+                    android:textColor="#000000"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <com.example.textreader.LyricsTextView
+                    android:id="@+id/tvLyricsBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="6dp"
+                    android:text=""
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/lyricsCopyBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnLyricsCopy"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:paddingBottom="14dp"
-                android:text="[ 파일명 ]"
+                android:paddingHorizontal="18dp"
+                android:text="복사"
                 android:textColor="#000000"
-                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvLyricsBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:id="@+id/btnLyricsCopyCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:text=""
+                android:paddingHorizontal="18dp"
+                android:text="취소"
                 android:textColor="#000000"
-                android:textIsSelectable="true"
-                android:textSize="17sp" />
+                android:textStyle="bold" />
         </LinearLayout>
-    </ScrollView>
+    </FrameLayout>
 
     <!-- 3. 설정 화면 -->
     <LinearLayout
