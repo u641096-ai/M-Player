@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -34,6 +35,7 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -127,8 +129,13 @@ class MainActivity : AppCompatActivity() {
     private var previousScreenBeforeSettings = "FOLDER"
     private var currentDetailId = ""
     private val selectedIds = mutableSetOf<String>()
+
+    // 가사 현재 상태 & 포맷 캐싱
+    private var currentLyricsUri = ""
+    private var currentLyricsName = ""
     private var currentLyricsRawText = ""
     private var currentLyricsHasContent = false
+    private var lastFormattedLyricsKey = ""
 
     // ───────── 설정 값 ─────────
     private var boxHeightDp = 40f
@@ -174,7 +181,9 @@ class MainActivity : AppCompatActivity() {
     private var playOrder = mutableListOf<Int>()
     private var orderCursor = -1
     private var playingContextTitle = ""
+    private var playingContextId = ""
     private var currentTrackUri = ""
+    private var lastKnownPlaybackPosMs = 0
     private var abRepeatState = 0
     private var abStartMs = -1
     private var abEndMs = -1
@@ -183,6 +192,8 @@ class MainActivity : AppCompatActivity() {
     private var audioFocusRequest: AudioFocusRequest? = null
     private var pausedByTransientLoss = false
     private var askedNotificationPermission = false
+    private var isRestoringState = false
+    private lateinit var backPressedCallback: OnBackPressedCallback
     private val prefs by lazy { getSharedPreferences("MusicPlayerPrefs", Context.MODE_PRIVATE) }
 
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
@@ -225,9 +236,11 @@ class MainActivity : AppCompatActivity() {
             try {
                 if (!mp.isPlaying) return
                 val position = mp.currentPosition
+                lastKnownPlaybackPosMs = position
                 val now = System.currentTimeMillis()
                 if (abRepeatState == 2 && abEndMs > abStartMs && position >= abEndMs) {
                     mp.seekTo(abStartMs)
+                    lastKnownPlaybackPosMs = abStartMs
                     seekBar.progress = abStartMs
                     updateTimeLabel()
                     lastTimeUiUpdate = now
@@ -292,11 +305,18 @@ class MainActivity : AppCompatActivity() {
         applyAllSizes()
         setupListView()
         setupListeners()
+        setupBackNavigation()
         setupAudioControls()
         fillSettingsInputs()
         updatePlayModeUI()
         tvNowPlaying.isSelected = true
-        switchScreen("FOLDER")
+        restoreRuntimeState()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyAllSizes()
+        ViewCompat.requestApplyInsets(rootLayout)
     }
 
     // ───────── 스타일 ─────────
@@ -511,22 +531,29 @@ class MainActivity : AppCompatActivity() {
                         "DETAIL_PLAYLIST" -> playlistList.find { it.id == currentDetailId }?.name ?: "선곡"
                         else -> "목록"
                     }
-                    startQueuePlayback(tracksInCurrentView, clickedIndex, contextTitle)
+                    val contextId = if (currentScreen == "DETAIL_FOLDER" || currentScreen == "DETAIL_PLAYLIST") {
+                        currentDetailId
+                    } else ""
+                    startQueuePlayback(tracksInCurrentView, clickedIndex, contextTitle, contextId)
                 }
             }
         }
     }
 
-    private fun openLyricsViewer(uriStr: String, fileName: String) {
+    private fun openLyricsViewer(uriStr: String, fileName: String, restoreScrollY: Int = 0) {
         tvLyricsBody.clearSelection()
+        currentLyricsUri = uriStr
+        currentLyricsName = fileName
         tvLyricsTitle.text = "[ $fileName ]"
         currentLyricsRawText = ""
         currentLyricsHasContent = false
+        lastFormattedLyricsKey = ""
         tvLyricsBody.text = "불러오는 중..."
         switchScreen("LYRICS_VIEW")
         lyricsContentView.post { lyricsContentView.scrollTo(0, 0) }
         lyricsManager.readTextAsync(uriStr) { result ->
             if (isFinishing || isDestroyed) return@readTextAsync
+            if (currentLyricsUri != uriStr) return@readTextAsync
             result.onSuccess { text ->
                 if (text.isEmpty()) {
                     currentLyricsRawText = ""
@@ -536,6 +563,9 @@ class MainActivity : AppCompatActivity() {
                     currentLyricsRawText = text
                     currentLyricsHasContent = true
                     renderCurrentLyricsBody()
+                    if (restoreScrollY > 0) {
+                        lyricsContentView.post { lyricsContentView.scrollTo(0, restoreScrollY) }
+                    }
                 }
             }.onFailure {
                 currentLyricsRawText = ""
@@ -550,7 +580,11 @@ class MainActivity : AppCompatActivity() {
         tvLyricsBody.setLineSpacing(dpToPx(lyricsLineSpacingDp).toFloat(), 1.0f)
         if (currentLyricsHasContent) {
             val gapPx = dpToPx(lyricsParagraphSpacingDp)
-            tvLyricsBody.text = lyricsManager.formatLyricsText(currentLyricsRawText, gapPx)
+            val key = "${currentLyricsUri}_${gapPx}_${currentLyricsRawText.length}"
+            if (key != lastFormattedLyricsKey) {
+                lastFormattedLyricsKey = key
+                tvLyricsBody.text = lyricsManager.formatLyricsText(currentLyricsRawText, gapPx)
+            }
         }
     }
 
@@ -580,6 +614,9 @@ class MainActivity : AppCompatActivity() {
 
         if (!isSettings && !isLyricsView) {
             refreshBrowserList()
+        }
+        if (!isRestoringState) {
+            saveRuntimeState()
         }
     }
 
@@ -758,6 +795,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupBackNavigation() {
+        backPressedCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when (currentScreen) {
+                    "DETAIL_FOLDER" -> switchScreen("FOLDER")
+                    "DETAIL_PLAYLIST" -> switchScreen("PLAYLIST")
+                    "LYRICS_VIEW" -> {
+                        if (tvLyricsBody.hasBracketSelection()) {
+                            tvLyricsBody.clearSelection()
+                        } else {
+                            switchScreen("LYRICS")
+                        }
+                    }
+                    "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, backPressedCallback)
+    }
+
     // ───────── 폴더 스캔 & 추가 ─────────
     private fun addFolderFromTreeUri(treeUri: Uri) {
         Thread {
@@ -802,9 +864,7 @@ class MainActivity : AppCompatActivity() {
                 for (p in playlistList) {
                     p.trackUris.retainAll(validUris)
                 }
-                if (currentTrackUri.isNotEmpty() && currentTrackUri !in validUris) {
-                    releasePlayer()
-                }
+                pruneQueueByValidUris(validUris)
                 saveData()
                 selectedIds.clear()
                 refreshBrowserList()
@@ -817,7 +877,14 @@ class MainActivity : AppCompatActivity() {
                 refreshBrowserList()
             }
             "LYRICS" -> {
-                lyricsManager.deleteByUris(selectedIds.toSet(), prefs)
+                val targets = selectedIds.toSet()
+                lyricsManager.deleteByUris(targets, prefs)
+                if (currentLyricsUri in targets) {
+                    currentLyricsUri = ""
+                    currentLyricsName = ""
+                    currentLyricsRawText = ""
+                    currentLyricsHasContent = false
+                }
                 selectedIds.clear()
                 refreshBrowserList()
             }
@@ -829,6 +896,7 @@ class MainActivity : AppCompatActivity() {
                 for (p in playlistList) {
                     p.trackUris.retainAll(validUris)
                 }
+                pruneQueueByValidUris(validUris)
                 saveData()
                 selectedIds.clear()
                 refreshBrowserList()
@@ -837,18 +905,63 @@ class MainActivity : AppCompatActivity() {
                 val playlist = playlistList.find { it.id == currentDetailId } ?: return
                 val targets = selectedIds.toSet()
                 playlist.trackUris.removeAll { it in targets }
+                if (playingContextId == playlist.id) {
+                    pruneQueueByRemovedUris(targets)
+                }
                 saveData()
                 selectedIds.clear()
                 refreshBrowserList()
             }
         }
+        saveRuntimeState()
+    }
+
+    private fun pruneQueueByValidUris(validUris: Set<String>) {
+        val removed = activeQueue.filter { it.uri !in validUris }.map { it.uri }.toSet()
+        if (removed.isNotEmpty()) {
+            pruneQueueByRemovedUris(removed)
+        }
+    }
+
+    private fun pruneQueueByRemovedUris(removedUris: Set<String>) {
+        if (activeQueue.isEmpty()) return
+        val wasPlayingUri = currentTrackUri
+        activeQueue.removeAll { it.uri in removedUris }
+        if (activeQueue.isEmpty()) {
+            playOrder.clear()
+            orderCursor = -1
+            releasePlayer(keepUiTitle = false, clearQueue = true)
+            return
+        }
+        if (wasPlayingUri.isNotEmpty() && wasPlayingUri in removedUris) {
+            releasePlayer(keepUiTitle = false, clearQueue = false)
+            rebuildPlayOrder(keepCurrentTrack = false)
+        } else {
+            val currentIdx = activeQueue.indexOfFirst { it.uri == wasPlayingUri }
+            playOrder.clear()
+            if (currentIdx >= 0) {
+                if (playMode == PLAY_MODE_SHUFFLE) {
+                    val others = activeQueue.indices.filter { it != currentIdx }.shuffled()
+                    playOrder.add(currentIdx)
+                    playOrder.addAll(others)
+                    orderCursor = 0
+                } else {
+                    for (i in activeQueue.indices) playOrder.add(i)
+                    orderCursor = currentIdx
+                }
+            } else {
+                rebuildPlayOrder(keepCurrentTrack = false)
+            }
+        }
+        setAudioControlsEnabled(isPlayerPrepared)
     }
 
     // ───────── 흑백/투명 바탕 공통 팝업창 & 선곡 추가 로직 ─────────
     private fun showStyledPopup(
         titleText: String,
         bodyView: View,
-        buttons: List<Pair<String, (AlertDialog) -> Unit>>
+        buttons: List<Pair<String, (AlertDialog) -> Unit>>,
+        showKeyboard: Boolean = false
     ): AlertDialog {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -913,6 +1026,9 @@ class MainActivity : AppCompatActivity() {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             w.setDimAmount(0f)
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            if (showKeyboard) {
+                w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            }
         }
         dialog.show()
         return dialog
@@ -966,8 +1082,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     d.dismiss()
                 }
-            )
+            ),
+            showKeyboard = true
         )
+        input.requestFocus()
     }
 
     private fun handleAddSelectedTracksToPlaylist() {
@@ -1018,6 +1136,15 @@ class MainActivity : AppCompatActivity() {
             buttons = listOf("취소" to { d -> d.dismiss() })
         )
 
+        val maxScrollHeight = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+        scroll.post {
+            if (scroll.height > maxScrollHeight) {
+                val lp = scroll.layoutParams
+                lp.height = maxScrollHeight
+                scroll.layoutParams = lp
+            }
+        }
+
         for (i in playlistList.indices) {
             val playlist = playlistList[i]
             val rowBtn = TextView(this).apply {
@@ -1058,6 +1185,7 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putInt("play_mode", playMode).apply()
             rebuildPlayOrder(keepCurrentTrack = true)
             updatePlayModeUI()
+            saveRuntimeState()
         }
         btnAbRepeat.setOnClickListener { toggleAbRepeat() }
         btnPlayPause.setOnClickListener { togglePlayPause() }
@@ -1068,7 +1196,10 @@ class MainActivity : AppCompatActivity() {
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && isPlayerPrepared) {
-                    try { mediaPlayer?.seekTo(progress) } catch (ex: Exception) { }
+                    try {
+                        mediaPlayer?.seekTo(progress)
+                        lastKnownPlaybackPosMs = progress
+                    } catch (ex: Exception) { }
                     updateTimeLabel()
                 }
             }
@@ -1088,11 +1219,17 @@ class MainActivity : AppCompatActivity() {
         btnPlayMode.setTypeface(null, Typeface.BOLD)
     }
 
-    private fun startQueuePlayback(tracks: List<AudioTrack>, startIndex: Int, contextTitle: String) {
+    private fun startQueuePlayback(
+        tracks: List<AudioTrack>,
+        startIndex: Int,
+        contextTitle: String,
+        contextId: String = ""
+    ) {
         if (tracks.isEmpty()) return
         activeQueue.clear()
         activeQueue.addAll(tracks)
         playingContextTitle = contextTitle
+        playingContextId = contextId
         val safeStart = startIndex.coerceIn(0, activeQueue.size - 1)
         playOrder.clear()
         if (playMode == PLAY_MODE_SHUFFLE) {
@@ -1126,13 +1263,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun playTrackAtCurrentCursor() {
+    private fun playTrackAtCurrentCursor(
+        autoPlay: Boolean = true,
+        restorePosMs: Int = 0,
+        restoreAbState: Int = 0,
+        restoreAbStart: Int = -1,
+        restoreAbEnd: Int = -1
+    ) {
         if (playOrder.isEmpty() || orderCursor !in playOrder.indices) return
         val track = activeQueue[playOrder[orderCursor]]
         currentTrackUri = track.uri
+        lastKnownPlaybackPosMs = restorePosMs
         tvNowPlaying.text = track.name
         listAdapter.notifyDataSetChanged()
-        prepareAndPlayTrack(track)
+        prepareAndPlayTrack(track, autoPlay, restorePosMs, restoreAbState, restoreAbStart, restoreAbEnd)
+        if (!isRestoringState) {
+            saveRuntimeState()
+        }
     }
 
     private fun playPreviousTrackInQueue() {
@@ -1167,19 +1314,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setAudioControlsEnabled(enabled: Boolean) {
-        for (b in listOf(btnAbRepeat, btnPlayPause, btnPrevTrack, btnNextTrack, btnRewind, btnForward)) {
-            b.isEnabled = enabled
+    private fun setAudioControlsEnabled(trackReady: Boolean) {
+        val hasQueue = activeQueue.isNotEmpty() && playOrder.isNotEmpty()
+        for (b in listOf(btnAbRepeat, btnPlayPause, btnRewind, btnForward)) {
+            b.isEnabled = trackReady
+            b.setTextColor(Color.BLACK)
+            b.alpha = 1f
+        }
+        for (b in listOf(btnPrevTrack, btnNextTrack)) {
+            b.isEnabled = trackReady || hasQueue
             b.setTextColor(Color.BLACK)
             b.alpha = 1f
         }
         btnPlayMode.setTextColor(Color.BLACK)
         btnPlayMode.alpha = 1f
-        seekBar.isEnabled = enabled
+        seekBar.isEnabled = trackReady
     }
 
-    private fun prepareAndPlayTrack(track: AudioTrack) {
-        releasePlayer(keepUiTitle = true)
+    private fun prepareAndPlayTrack(
+        track: AudioTrack,
+        autoPlay: Boolean = true,
+        restorePosMs: Int = 0,
+        restoreAbState: Int = 0,
+        restoreAbStart: Int = -1,
+        restoreAbEnd: Int = -1
+    ) {
+        releasePlayer(keepUiTitle = true, clearQueue = false)
         tvAudioTime.text = "준비 중..."
         try {
             val newPlayer = MediaPlayer()
@@ -1199,13 +1359,31 @@ class MainActivity : AppCompatActivity() {
                 if (mp !== mediaPlayer) return@setOnPreparedListener
                 isPlayerPrepared = true
                 setAudioControlsEnabled(true)
-                seekBar.max = maxOf(mp.duration, 0)
-                seekBar.progress = 0
-                requestAudioFocus()
-                mp.start()
-                btnPlayPause.text = "❚❚"
-                startProgressUpdater()
-                startKeepAlive()
+                val dur = maxOf(mp.duration, 0)
+                seekBar.max = dur
+                val safeRestorePos = if (restorePosMs in 1 until dur) restorePosMs else 0
+                if (safeRestorePos > 0) {
+                    try { mp.seekTo(safeRestorePos) } catch (ex: Exception) { }
+                }
+                lastKnownPlaybackPosMs = safeRestorePos
+                seekBar.progress = safeRestorePos
+
+                if (restoreAbState == 2 && restoreAbStart >= 0 && restoreAbEnd > restoreAbStart && restoreAbEnd <= dur) {
+                    abRepeatState = 2
+                    abStartMs = restoreAbStart
+                    abEndMs = restoreAbEnd
+                    updateAbStatus()
+                }
+
+                if (autoPlay) {
+                    requestAudioFocus()
+                    mp.start()
+                    btnPlayPause.text = "❚❚"
+                    startProgressUpdater()
+                    startKeepAlive()
+                } else {
+                    btnPlayPause.text = "▶"
+                }
                 updateTimeLabel()
             }
             newPlayer.setOnCompletionListener { completed ->
@@ -1214,6 +1392,7 @@ class MainActivity : AppCompatActivity() {
                     try {
                         completed.seekTo(abStartMs)
                         completed.start()
+                        lastKnownPlaybackPosMs = abStartMs
                         btnPlayPause.text = "❚❚"
                         startProgressUpdater()
                     } catch (ex: IllegalStateException) {
@@ -1224,6 +1403,7 @@ class MainActivity : AppCompatActivity() {
                     try {
                         completed.seekTo(0)
                         completed.start()
+                        lastKnownPlaybackPosMs = 0
                         seekBar.progress = 0
                         updateTimeLabel()
                         btnPlayPause.text = "❚❚"
@@ -1237,7 +1417,7 @@ class MainActivity : AppCompatActivity() {
             }
             newPlayer.setOnErrorListener { mp, what, extra ->
                 if (mp === mediaPlayer) {
-                    releasePlayer(keepUiTitle = true)
+                    releasePlayer(keepUiTitle = true, clearQueue = false)
                     tvAudioTime.text = "재생 오류"
                 }
                 true
@@ -1245,21 +1425,28 @@ class MainActivity : AppCompatActivity() {
             mediaPlayer = newPlayer
             newPlayer.prepareAsync()
         } catch (e: Exception) {
-            releasePlayer(keepUiTitle = true)
+            releasePlayer(keepUiTitle = true, clearQueue = false)
             tvAudioTime.text = "재생 불가"
         }
     }
 
     private fun togglePlayPause() {
-        val mp = mediaPlayer ?: return
-        if (!isPlayerPrepared) return
+        val mp = mediaPlayer
+        if (mp == null || !isPlayerPrepared) {
+            if (activeQueue.isNotEmpty() && orderCursor in playOrder.indices) {
+                playTrackAtCurrentCursor(autoPlay = true, restorePosMs = lastKnownPlaybackPosMs)
+            }
+            return
+        }
         try {
             if (mp.isPlaying) {
                 mp.pause()
+                lastKnownPlaybackPosMs = mp.currentPosition
                 btnPlayPause.text = "▶"
                 pausedByTransientLoss = false
                 abandonAudioFocus()
                 stopKeepAlive()
+                saveRuntimeState()
             } else {
                 requestAudioFocus()
                 mp.start()
@@ -1274,12 +1461,16 @@ class MainActivity : AppCompatActivity() {
         val mp = mediaPlayer ?: return
         if (!isPlayerPrepared) return
         try {
-            if (mp.isPlaying) mp.pause()
+            if (mp.isPlaying) {
+                lastKnownPlaybackPosMs = mp.currentPosition
+                mp.pause()
+            }
         } catch (ex: IllegalStateException) { }
         btnPlayPause.text = "▶"
         pausedByTransientLoss = false
         abandonAudioFocus()
         stopKeepAlive()
+        saveRuntimeState()
     }
 
     private fun startKeepAlive() {
@@ -1347,6 +1538,7 @@ class MainActivity : AppCompatActivity() {
             if (dur <= 0) return
             val target = (mp.currentPosition + deltaSec * 1000).coerceIn(0, dur)
             mp.seekTo(target)
+            lastKnownPlaybackPosMs = target
             seekBar.progress = target
             updateTimeLabel()
         } catch (ex: IllegalStateException) { }
@@ -1376,6 +1568,7 @@ class MainActivity : AppCompatActivity() {
                     abRepeatState = 2
                     updateAbStatus()
                     mp.seekTo(abStartMs)
+                    lastKnownPlaybackPosMs = abStartMs
                     seekBar.progress = abStartMs
                     updateTimeLabel()
                     if (mp.isPlaying) startProgressUpdater()
@@ -1384,6 +1577,7 @@ class MainActivity : AppCompatActivity() {
                     clearAbRepeat()
                 }
             }
+            saveRuntimeState()
         } catch (ex: IllegalStateException) { }
     }
 
@@ -1422,7 +1616,7 @@ class MainActivity : AppCompatActivity() {
         } catch (ex: IllegalStateException) { }
     }
 
-    private fun releasePlayer(keepUiTitle: Boolean = false) {
+    private fun releasePlayer(keepUiTitle: Boolean = false, clearQueue: Boolean = true) {
         uiHandler.removeCallbacks(progressRunnable)
         clearAbRepeat()
         pausedByTransientLoss = false
@@ -1434,11 +1628,19 @@ class MainActivity : AppCompatActivity() {
         try { mp?.stop() } catch (ex: Exception) { }
         try { mp?.release() } catch (ex: Exception) { }
         btnPlayPause.text = "▶"
+        if (clearQueue) {
+            activeQueue.clear()
+            playOrder.clear()
+            orderCursor = -1
+            playingContextTitle = ""
+            playingContextId = ""
+        }
         setAudioControlsEnabled(false)
         seekBar.progress = 0
         tvAudioTime.text = "00:00 / 00:00"
         if (!keepUiTitle) {
             currentTrackUri = ""
+            lastKnownPlaybackPosMs = 0
             tvNowPlaying.text = "재생 중인 곡 없음"
             if (::listAdapter.isInitialized) listAdapter.notifyDataSetChanged()
         }
@@ -1706,6 +1908,153 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    // ───────── 상태 저장 및 복원 ─────────
+    private fun saveRuntimeState() {
+        val screenToSave = if (currentScreen == "SETTINGS") previousScreenBeforeSettings else currentScreen
+        val listPos = if (::lvMain.isInitialized) lvMain.firstVisiblePosition else 0
+        val listTop = if (::lvMain.isInitialized && lvMain.childCount > 0) lvMain.getChildAt(0).top else 0
+        val lyricsScrollY = if (::lyricsContentView.isInitialized) lyricsContentView.scrollY else 0
+
+        val currentPosMs = try {
+            val mp = mediaPlayer
+            if (mp != null && isPlayerPrepared) mp.currentPosition else lastKnownPlaybackPosMs
+        } catch (ex: Exception) {
+            lastKnownPlaybackPosMs
+        }
+
+        val queueArr = JSONArray()
+        for (t in activeQueue) {
+            val obj = JSONObject()
+            obj.put("uri", t.uri)
+            obj.put("name", t.name)
+            obj.put("folderId", t.folderId)
+            queueArr.put(obj)
+        }
+        val orderArr = JSONArray()
+        for (idx in playOrder) orderArr.put(idx)
+
+        prefs.edit()
+            .putString("state_screen", screenToSave)
+            .putString("state_detail_id", currentDetailId)
+            .putInt("state_list_pos", listPos)
+            .putInt("state_list_top", listTop)
+            .putString("state_lyrics_uri", currentLyricsUri)
+            .putString("state_lyrics_name", currentLyricsName)
+            .putInt("state_lyrics_scroll_y", lyricsScrollY)
+            .putString("state_queue_json", queueArr.toString())
+            .putString("state_order_json", orderArr.toString())
+            .putInt("state_order_cursor", orderCursor)
+            .putString("state_context_title", playingContextTitle)
+            .putString("state_context_id", playingContextId)
+            .putInt("state_playback_pos_ms", currentPosMs)
+            .putInt("state_ab_state", if (abRepeatState == 2) 2 else 0)
+            .putInt("state_ab_start_ms", abStartMs)
+            .putInt("state_ab_end_ms", abEndMs)
+            .apply()
+    }
+
+    private fun restoreRuntimeState() {
+        isRestoringState = true
+        try {
+            val savedScreen = prefs.getString("state_screen", "FOLDER") ?: "FOLDER"
+            val savedDetailId = prefs.getString("state_detail_id", "") ?: ""
+            val savedListPos = prefs.getInt("state_list_pos", 0)
+            val savedListTop = prefs.getInt("state_list_top", 0)
+            val savedLyricsUri = prefs.getString("state_lyrics_uri", "") ?: ""
+            val savedLyricsName = prefs.getString("state_lyrics_name", "") ?: ""
+            val savedLyricsScrollY = prefs.getInt("state_lyrics_scroll_y", 0)
+
+            // 1. 화면 상태 복원
+            when (savedScreen) {
+                "LYRICS_VIEW" -> {
+                    val exists = lyricsManager.lyricsList.any { it.uri == savedLyricsUri }
+                    if (exists && savedLyricsUri.isNotEmpty()) {
+                        openLyricsViewer(savedLyricsUri, savedLyricsName, savedLyricsScrollY)
+                    } else {
+                        switchScreen("LYRICS")
+                    }
+                }
+                "DETAIL_FOLDER" -> {
+                    currentDetailId = savedDetailId
+                    switchScreen("DETAIL_FOLDER")
+                    lvMain.post { lvMain.setSelectionFromTop(savedListPos, savedListTop) }
+                }
+                "DETAIL_PLAYLIST" -> {
+                    currentDetailId = savedDetailId
+                    switchScreen("DETAIL_PLAYLIST")
+                    lvMain.post { lvMain.setSelectionFromTop(savedListPos, savedListTop) }
+                }
+                "PLAYLIST", "LYRICS", "FOLDER" -> {
+                    switchScreen(savedScreen)
+                    lvMain.post { lvMain.setSelectionFromTop(savedListPos, savedListTop) }
+                }
+                else -> switchScreen("FOLDER")
+            }
+
+            // 2. 오디오 큐 및 마지막 곡/위치 복원 (자동 재생하지 않고 일시정지 상태로 준비)
+            val queueRaw = prefs.getString("state_queue_json", "") ?: ""
+            val orderRaw = prefs.getString("state_order_json", "") ?: ""
+            val savedCursor = prefs.getInt("state_order_cursor", -1)
+            val savedPosMs = prefs.getInt("state_playback_pos_ms", 0)
+            val savedAbState = prefs.getInt("state_ab_state", 0)
+            val savedAbStart = prefs.getInt("state_ab_start_ms", -1)
+            val savedAbEnd = prefs.getInt("state_ab_end_ms", -1)
+            playingContextTitle = prefs.getString("state_context_title", "") ?: ""
+            playingContextId = prefs.getString("state_context_id", "") ?: ""
+
+            if (queueRaw.isNotEmpty() && orderRaw.isNotEmpty()) {
+                val validUris = getAllTracksMap().keys
+                val qArr = JSONArray(queueRaw)
+                val restoredQueue = mutableListOf<AudioTrack>()
+                for (i in 0 until qArr.length()) {
+                    val obj = qArr.getJSONObject(i)
+                    val uri = obj.getString("uri")
+                    if (uri in validUris) {
+                        restoredQueue.add(
+                            AudioTrack(
+                                uri = uri,
+                                name = obj.getString("name"),
+                                folderId = obj.optString("folderId", "")
+                            )
+                        )
+                    }
+                }
+                if (restoredQueue.isNotEmpty()) {
+                    activeQueue.clear()
+                    activeQueue.addAll(restoredQueue)
+
+                    val oArr = JSONArray(orderRaw)
+                    playOrder.clear()
+                    for (i in 0 until oArr.length()) {
+                        val idx = oArr.getInt(i)
+                        if (idx in activeQueue.indices && idx !in playOrder) {
+                            playOrder.add(idx)
+                        }
+                    }
+                    if (playOrder.size != activeQueue.size) {
+                        rebuildPlayOrder(keepCurrentTrack = false)
+                    } else {
+                        orderCursor = savedCursor.coerceIn(0, playOrder.size - 1)
+                    }
+
+                    if (orderCursor in playOrder.indices) {
+                        playTrackAtCurrentCursor(
+                            autoPlay = false,
+                            restorePosMs = savedPosMs,
+                            restoreAbState = savedAbState,
+                            restoreAbStart = savedAbStart,
+                            restoreAbEnd = savedAbEnd
+                        )
+                    }
+                }
+            }
+        } catch (ex: Exception) {
+            switchScreen("FOLDER")
+        } finally {
+            isRestoringState = false
+        }
+    }
+
     // ───────── 데이터 저장 및 로드 ─────────
     private fun saveData() {
         val fArr = JSONArray()
@@ -1819,31 +2168,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        when (currentScreen) {
-            "DETAIL_FOLDER" -> switchScreen("FOLDER")
-            "DETAIL_PLAYLIST" -> switchScreen("PLAYLIST")
-
-"LYRICS_VIEW" -> {
-                if (tvLyricsBody.hasBracketSelection()) {
-                    tvLyricsBody.clearSelection()
-                } else {
-                    switchScreen("LYRICS")
-                }
-            }
-          
-            "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
-            else -> super.onBackPressed()
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         syncAudioUi()
     }
 
+    override fun onPause() {
+        saveRuntimeState()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        saveRuntimeState()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        saveRuntimeState()
         AudioKeepAliveService.onStopRequested = null
         releasePlayer()
         uiHandler.removeCallbacksAndMessages(null)
