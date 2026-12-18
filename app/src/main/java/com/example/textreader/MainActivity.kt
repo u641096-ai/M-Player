@@ -1,10 +1,13 @@
 package com.example.textreader
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -49,7 +52,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     private lateinit var browserView: FrameLayout
+    private lateinit var lyricsContainer: FrameLayout
     private lateinit var lyricsContentView: ScrollView
+    private lateinit var lyricsCopyBar: LinearLayout
+    private lateinit var btnLyricsCopy: TextView
+    private lateinit var btnLyricsCopyCancel: TextView
     private lateinit var settingsView: LinearLayout
     private lateinit var bottomPlayerContainer: LinearLayout
 
@@ -67,7 +74,7 @@ class MainActivity : AppCompatActivity() {
 
     // 가사 텍스트 뷰어
     private lateinit var tvLyricsTitle: TextView
-    private lateinit var tvLyricsBody: TextView
+    private lateinit var tvLyricsBody: LyricsTextView
 
     // C. 하단 고정 재생바
     private lateinit var tvNowPlaying: TextView
@@ -304,7 +311,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyButtonBorders() {
         val boxViews = listOf<View>(
             btnTabFolder, btnTabPlaylist, btnTabLyrics, btnAdd, btnDelete, btnSettings,
-            btnSaveSettings,
+            btnSaveSettings, btnLyricsCopy, btnLyricsCopyCancel,
             etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
             etRewindSeconds, etForwardSeconds,
             etLyricsTextSize, etLyricsLineSpacing, etLyricsParagraphSpacing
@@ -312,6 +319,8 @@ class MainActivity : AppCompatActivity() {
         for (v in boxViews) {
             v.background = createBoxDrawable()
         }
+        lyricsCopyBar.background = createBoxDrawable(bold = true)
+
         val inputs = listOf(
             etBoxHeight, etBtnTextSize, etListTextSize,
             etListSpacing, etRewindSeconds, etForwardSeconds,
@@ -337,7 +346,11 @@ class MainActivity : AppCompatActivity() {
         rootLayout = findViewById(R.id.rootLayout)
         topBar = findViewById(R.id.topBar)
         browserView = findViewById(R.id.browserView)
+        lyricsContainer = findViewById(R.id.lyricsContainer)
         lyricsContentView = findViewById(R.id.lyricsContentView)
+        lyricsCopyBar = findViewById(R.id.lyricsCopyBar)
+        btnLyricsCopy = findViewById(R.id.btnLyricsCopy)
+        btnLyricsCopyCancel = findViewById(R.id.btnLyricsCopyCancel)
         settingsView = findViewById(R.id.settingsView)
         bottomPlayerContainer = findViewById(R.id.bottomPlayerContainer)
 
@@ -505,6 +518,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLyricsViewer(uriStr: String, fileName: String) {
+        tvLyricsBody.clearSelection()
         tvLyricsTitle.text = "[ $fileName ]"
         currentLyricsRawText = ""
         currentLyricsHasContent = false
@@ -545,8 +559,11 @@ class MainActivity : AppCompatActivity() {
         selectedIds.clear()
         val isSettings = screen == "SETTINGS"
         val isLyricsView = screen == "LYRICS_VIEW"
+        if (!isLyricsView) {
+            tvLyricsBody.clearSelection()
+        }
         browserView.visibility = if (!isSettings && !isLyricsView) View.VISIBLE else View.GONE
-        lyricsContentView.visibility = if (isLyricsView) View.VISIBLE else View.GONE
+        lyricsContainer.visibility = if (isLyricsView) View.VISIBLE else View.GONE
         settingsView.visibility = if (isSettings) View.VISIBLE else View.GONE
 
         val folderActive = screen == "FOLDER" || screen == "DETAIL_FOLDER"
@@ -668,7 +685,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     )
                 }
-                tvEmpty.text = "상단 '추가' 버튼을 눌러 이 선곡에 곡을 담으세요."
+                tvEmpty.text = "폴더에서 곡을 선택(○)한 뒤 [추가]를 눌러 곡을 담으세요."
             }
         }
         listAdapter.notifyDataSetChanged()
@@ -702,8 +719,12 @@ class MainActivity : AppCompatActivity() {
                 "FOLDER" -> folderPickerLauncher.launch(null)
                 "PLAYLIST" -> showCreatePlaylistDialog()
                 "LYRICS" -> lyricsPickerLauncher.launch(arrayOf("text/plain", "text/*"))
-                "DETAIL_PLAYLIST" -> showAddTracksToPlaylistDialog()
-                "DETAIL_FOLDER", "LYRICS_VIEW" -> { }
+                "DETAIL_FOLDER" -> handleAddSelectedTracksToPlaylist()
+                "DETAIL_PLAYLIST" -> showMessageDialog(
+                    "선곡 추가 안내",
+                    "폴더 목록에서 곡을 선택(○)한 뒤 상단 [추가] 버튼을 눌러 선곡에 담으세요."
+                )
+                "LYRICS_VIEW" -> { }
                 else -> switchScreen("FOLDER")
             }
         }
@@ -720,6 +741,21 @@ class MainActivity : AppCompatActivity() {
             switchScreen("SETTINGS")
         }
         btnSaveSettings.setOnClickListener { saveSettings() }
+
+        tvLyricsBody.onSelectionChanged = { hasSel ->
+            lyricsCopyBar.visibility = if (hasSel) View.VISIBLE else View.GONE
+        }
+        btnLyricsCopy.setOnClickListener {
+            val selectedText = tvLyricsBody.getSelectedText()
+            if (selectedText.isNotEmpty()) {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("lyrics", selectedText))
+            }
+            tvLyricsBody.clearSelection()
+        }
+        btnLyricsCopyCancel.setOnClickListener {
+            tvLyricsBody.clearSelection()
+        }
     }
 
     // ───────── 폴더 스캔 & 추가 ─────────
@@ -808,66 +844,211 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showCreatePlaylistDialog() {
+    // ───────── 흑백/투명 바탕 공통 팝업창 & 선곡 추가 로직 ─────────
+    private fun showStyledPopup(
+        titleText: String,
+        bodyView: View,
+        buttons: List<Pair<String, (AlertDialog) -> Unit>>
+    ): AlertDialog {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = createBoxDrawable(bold = true)
+            setPadding(dpToPx(18f), dpToPx(16f), dpToPx(18f), dpToPx(16f))
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = titleText
+            setTextColor(Color.BLACK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(15f, listTextSizeSp))
+            setTypeface(null, Typeface.BOLD)
+            includeFontPadding = false
+            setPadding(0, 0, 0, dpToPx(12f))
+        }
+        outer.addView(tvTitle)
+
+        val divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1.5f)
+            ).apply { bottomMargin = dpToPx(14f) }
+            setBackgroundColor(Color.BLACK)
+        }
+        outer.addView(divider)
+
+        outer.addView(bodyView)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, dpToPx(16f), 0, 0)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(outer)
+            .create()
+
+        for (idx in buttons.indices) {
+            val (label, onClick) = buttons[idx]
+            val btn = TextView(this).apply {
+                text = label
+                setTextColor(Color.BLACK)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                background = createBoxDrawable()
+                minWidth = dpToPx(72f)
+                setPadding(dpToPx(16f), 0, dpToPx(16f), 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(boxHeightDp)
+                ).apply {
+                    if (idx > 0) marginStart = dpToPx(8f)
+                }
+                setOnClickListener { onClick(dialog) }
+            }
+            btnRow.addView(btn)
+        }
+        outer.addView(btnRow)
+
+        dialog.window?.let { w ->
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.setDimAmount(0f)
+            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+        dialog.show()
+        return dialog
+    }
+
+    private fun showMessageDialog(title: String, message: String) {
+        val tvMsg = TextView(this).apply {
+            text = message
+            setTextColor(Color.BLACK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+            includeFontPadding = false
+        }
+        showStyledPopup(
+            titleText = title,
+            bodyView = tvMsg,
+            buttons = listOf("확인" to { d -> d.dismiss() })
+        )
+    }
+
+    private fun showCreatePlaylistDialog(tracksToAddOnCreate: List<String> = emptyList()) {
         val input = EditText(this).apply {
             hint = "새 선곡 이름 입력"
             setTextColor(Color.BLACK)
-            setHintTextColor(Color.GRAY)
+            setHintTextColor(Color.BLACK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+            highlightColor = Color.TRANSPARENT
             background = createBoxDrawable()
             setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
             isSingleLine = true
         }
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(20f), dpToPx(12f), dpToPx(20f), dpToPx(4f))
-            addView(input)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("선곡 만들기")
-            .setView(container)
-            .setPositiveButton("생성") { dialogInterface, which ->
-                val name = input.text.toString().trim()
-                if (name.isEmpty()) return@setPositiveButton
-                val newId = "pl" + System.currentTimeMillis()
-                playlistList.add(PlaylistItem(newId, name, mutableListOf()))
-                saveData()
-                refreshBrowserList()
-            }
-            .setNegativeButton("취소", null)
-            .create()
-        dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        dialog.window?.setBackgroundDrawable(createBoxDrawable(bold = true))
-        dialog.show()
+        showStyledPopup(
+            titleText = "선곡 만들기",
+            bodyView = input,
+            buttons = listOf(
+                "취소" to { d -> d.dismiss() },
+                "생성" to { d ->
+                    val name = input.text.toString().trim()
+                    if (name.isEmpty()) return@to
+                    val newId = "pl" + System.currentTimeMillis()
+                    val uris = mutableListOf<String>()
+                    for (u in tracksToAddOnCreate) {
+                        if (u !in uris) uris.add(u)
+                    }
+                    playlistList.add(PlaylistItem(newId, name, uris))
+                    saveData()
+                    if (tracksToAddOnCreate.isNotEmpty()) {
+                        selectedIds.clear()
+                    }
+                    if (currentScreen == "PLAYLIST" || currentScreen == "DETAIL_FOLDER") {
+                        refreshBrowserList()
+                    }
+                    d.dismiss()
+                }
+            )
+        )
     }
 
-    private fun showAddTracksToPlaylistDialog() {
-        val playlist = playlistList.find { it.id == currentDetailId } ?: return
-        val allTracks = getAllTracksMap().values.toList()
-        if (allTracks.isEmpty()) return
-        val names = allTracks.map { it.name }.toTypedArray()
-        val checked = BooleanArray(allTracks.size) { false }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("'" + playlist.name + "'에 담을 곡 선택")
-            .setMultiChoiceItems(names, checked) { dialogInterface, which, isChecked ->
-                checked[which] = isChecked
+    private fun handleAddSelectedTracksToPlaylist() {
+        val selectedTrackUris = displayRows
+            .filter { it.type == DisplayType.TRACK && it.id in selectedIds }
+            .map { it.id }
+
+        if (selectedTrackUris.isEmpty()) {
+            showMessageDialog("선곡 추가", "먼저 선곡에 추가할 곡을 선택(○)하세요.")
+            return
+        }
+
+        if (playlistList.isEmpty()) {
+            val tvMsg = TextView(this).apply {
+                text = "등록된 선곡 폴더가 없습니다.\n먼저 선곡 폴더를 생성해 주세요."
+                setTextColor(Color.BLACK)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+                includeFontPadding = false
             }
-            .setPositiveButton("추가") { dialogInterface, which ->
-                for (i in allTracks.indices) {
-                    if (checked[i]) {
-                        val u = allTracks[i].uri
+            showStyledPopup(
+                titleText = "선곡 없음",
+                bodyView = tvMsg,
+                buttons = listOf(
+                    "취소" to { d -> d.dismiss() },
+                    "선곡 만들기" to { d ->
+                        d.dismiss()
+                        showCreatePlaylistDialog(selectedTrackUris)
+                    }
+                )
+            )
+            return
+        }
+
+        showSelectPlaylistForTracksDialog(selectedTrackUris)
+    }
+
+    private fun showSelectPlaylistForTracksDialog(trackUris: List<String>) {
+        val listLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scroll = ScrollView(this).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(listLayout)
+        }
+        val dialog = showStyledPopup(
+            titleText = "선곡 폴더 선택 (${trackUris.size}곡)",
+            bodyView = scroll,
+            buttons = listOf("취소" to { d -> d.dismiss() })
+        )
+
+        for (i in playlistList.indices) {
+            val playlist = playlistList[i]
+            val rowBtn = TextView(this).apply {
+                text = playlist.name + " (" + playlist.trackUris.size + "곡)"
+                setTextColor(Color.BLACK)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                includeFontPadding = false
+                background = createBoxDrawable()
+                setPadding(dpToPx(14f), dpToPx(10f), dpToPx(14f), dpToPx(10f))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (i > 0) topMargin = dpToPx(8f)
+                }
+                setOnClickListener {
+                    for (u in trackUris) {
                         if (u !in playlist.trackUris) {
                             playlist.trackUris.add(u)
                         }
                     }
+                    saveData()
+                    selectedIds.clear()
+                    listAdapter.notifyDataSetChanged()
+                    dialog.dismiss()
                 }
-                saveData()
-                refreshBrowserList()
             }
-            .setNegativeButton("취소", null)
-            .create()
-        dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        dialog.window?.setBackgroundDrawable(createBoxDrawable(bold = true))
-        dialog.show()
+            listLayout.addView(rowBtn)
+        }
     }
 
     // ───────── C. 하단 고정 재생바 & 큐(랜덤 ✱ / 순차 ✦ / 한곡반복 ꝏ) 재생 ─────────
@@ -1339,6 +1520,14 @@ class MainActivity : AppCompatActivity() {
             v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
         }
 
+        val copyBtnHeightPx = maxOf(dpToPx(34f), (heightPx * 0.9f).toInt())
+        for (v in listOf(btnLyricsCopy, btnLyricsCopyCancel)) {
+            val lp = v.layoutParams
+            lp.height = copyBtnHeightPx
+            v.layoutParams = lp
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
+        }
+
         tvLyricsTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
         renderCurrentLyricsBody()
 
@@ -1635,7 +1824,13 @@ class MainActivity : AppCompatActivity() {
         when (currentScreen) {
             "DETAIL_FOLDER" -> switchScreen("FOLDER")
             "DETAIL_PLAYLIST" -> switchScreen("PLAYLIST")
-            "LYRICS_VIEW" -> switchScreen("LYRICS")
+            "LYRICS_VIEW" -> {
+                if (tvLyricsBody.hasSelection()) {
+                    tvLyricsBody.clearSelection()
+                } else {
+                    switchScreen("LYRICS")
+                }
+            }
             "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
             else -> super.onBackPressed()
         }
