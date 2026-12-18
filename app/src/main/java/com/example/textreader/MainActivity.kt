@@ -1824,13 +1824,15 @@ class MainActivity : AppCompatActivity() {
         when (currentScreen) {
             "DETAIL_FOLDER" -> switchScreen("FOLDER")
             "DETAIL_PLAYLIST" -> switchScreen("PLAYLIST")
-            "LYRICS_VIEW" -> {
-                if (tvLyricsBody.hasSelection()) {
+
+"LYRICS_VIEW" -> {
+                if (tvLyricsBody.hasBracketSelection()) {
                     tvLyricsBody.clearSelection()
                 } else {
                     switchScreen("LYRICS")
                 }
             }
+          
             "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
             else -> super.onBackPressed()
         }
