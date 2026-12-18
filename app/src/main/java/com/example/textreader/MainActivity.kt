@@ -27,6 +27,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,12 +49,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var topBar: LinearLayout
     private lateinit var browserView: LinearLayout
     private lateinit var detailHeader: LinearLayout
+    private lateinit var lyricsContentView: ScrollView
     private lateinit var settingsView: LinearLayout
     private lateinit var bottomPlayerContainer: LinearLayout
 
-    // A. 상단 탭바 5개 버튼
+    // A. 상단 탭바 6개 버튼
     private lateinit var btnTabFolder: TextView
     private lateinit var btnTabPlaylist: TextView
+    private lateinit var btnTabLyrics: TextView
     private lateinit var btnAdd: TextView
     private lateinit var btnDelete: TextView
     private lateinit var btnSettings: TextView
@@ -64,6 +67,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSelectAll: TextView
     private lateinit var lvMain: ListView
     private lateinit var tvEmpty: TextView
+
+    // 가사 텍스트 뷰어
+    private lateinit var tvLyricsTitle: TextView
+    private lateinit var tvLyricsBody: TextView
 
     // C. 하단 고정 재생바
     private lateinit var tvNowPlaying: TextView
@@ -94,7 +101,7 @@ class MainActivity : AppCompatActivity() {
     data class AudioTrack(val uri: String, val name: String, val folderId: String)
     data class FolderItem(val treeUri: String, val name: String, val tracks: MutableList<AudioTrack>)
     data class PlaylistItem(val id: String, var name: String, val trackUris: MutableList<String>)
-    enum class DisplayType { FOLDER, PLAYLIST, TRACK }
+    enum class DisplayType { FOLDER, PLAYLIST, LYRICS, TRACK }
     data class DisplayRow(
         val id: String,
         val title: String,
@@ -107,6 +114,7 @@ class MainActivity : AppCompatActivity() {
     private val playlistList = mutableListOf<PlaylistItem>()
     private val displayRows = mutableListOf<DisplayRow>()
     private lateinit var listAdapter: ArrayAdapter<DisplayRow>
+    private lateinit var lyricsManager: LyricsManager
 
     private var currentScreen = "FOLDER"
     private var previousScreenBeforeSettings = "FOLDER"
@@ -243,9 +251,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 가사(.txt) 파일 선택기
+    private val lyricsPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        uri?.let {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    it, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (ex: Exception) { }
+            if (lyricsManager.addFromUri(it, prefs)) {
+                if (currentScreen == "LYRICS") refreshBrowserList()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        lyricsManager = LyricsManager(this)
         setupSystemBars()
         bindViews()
         buildKeyMapRows()
@@ -273,7 +298,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyButtonBorders() {
         val boxViews = listOf<View>(
-            btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
+            btnTabFolder, btnTabPlaylist, btnTabLyrics, btnAdd, btnDelete, btnSettings,
             btnDetailBack, btnSelectAll, btnSaveSettings,
             etBoxHeight, etBtnTextSize, etListTextSize, etListSpacing,
             etRewindSeconds, etForwardSeconds
@@ -306,11 +331,13 @@ class MainActivity : AppCompatActivity() {
         topBar = findViewById(R.id.topBar)
         browserView = findViewById(R.id.browserView)
         detailHeader = findViewById(R.id.detailHeader)
+        lyricsContentView = findViewById(R.id.lyricsContentView)
         settingsView = findViewById(R.id.settingsView)
         bottomPlayerContainer = findViewById(R.id.bottomPlayerContainer)
 
         btnTabFolder = findViewById(R.id.btnTabFolder)
         btnTabPlaylist = findViewById(R.id.btnTabPlaylist)
+        btnTabLyrics = findViewById(R.id.btnTabLyrics)
         btnAdd = findViewById(R.id.btnAdd)
         btnDelete = findViewById(R.id.btnDelete)
         btnSettings = findViewById(R.id.btnSettings)
@@ -320,6 +347,9 @@ class MainActivity : AppCompatActivity() {
         btnSelectAll = findViewById(R.id.btnSelectAll)
         lvMain = findViewById(R.id.lvMain)
         tvEmpty = findViewById(R.id.tvEmpty)
+
+        tvLyricsTitle = findViewById(R.id.tvLyricsTitle)
+        tvLyricsBody = findViewById(R.id.tvLyricsBody)
 
         tvNowPlaying = findViewById(R.id.tvNowPlaying)
         viewerBottomBar = findViewById(R.id.viewerBottomBar)
@@ -379,12 +409,6 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val item = getItem(position)!!
-                // =========================================================================
-                // [여백 및 줄간격 조절 구간] 나중에 수치를 바꿀 때는 아래 값을 수정하세요.
-                // 1) checkLeftPx  : ○ 표시의 왼쪽 여백 (기본 16dp)
-                // 2) checkRightPx : ○ 표시의 오른쪽 여백 (기본 8dp, 제목과의 간격)
-                // 3) padV         : 목록 위아래 줄간격 패딩 (설정창 4번 항목 값의 절반씩 상하 적용)
-                // =========================================================================
                 val checkLeftPx = dpToPx(16f)
                 val checkRightPx = dpToPx(8f)
                 val padV = dpToPx(listSpacingDp / 2f)
@@ -426,6 +450,9 @@ class MainActivity : AppCompatActivity() {
                 currentDetailId = item.id
                 switchScreen("DETAIL_PLAYLIST")
             }
+            DisplayType.LYRICS -> {
+                openLyricsViewer(item.id, item.title)
+            }
             DisplayType.TRACK -> {
                 val tracksInCurrentView = displayRows.mapNotNull { it.track }
                 val clickedIndex = tracksInCurrentView.indexOfFirst { it.uri == item.id }
@@ -441,24 +468,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openLyricsViewer(uriStr: String, fileName: String) {
+        tvLyricsTitle.text = fileName
+        tvLyricsBody.text = "불러오는 중..."
+        switchScreen("LYRICS_VIEW")
+        lyricsContentView.post { lyricsContentView.scrollTo(0, 0) }
+        lyricsManager.readTextAsync(uriStr) { result ->
+            if (isFinishing || isDestroyed) return@readTextAsync
+            result.onSuccess { text ->
+                tvLyricsBody.text = if (text.isEmpty()) "(내용이 없는 빈 파일입니다.)" else text
+            }.onFailure {
+                tvLyricsBody.text = "파일을 읽을 수 없습니다.\n(파일이 이동되었거나 접근 권한이 만료되었을 수 있습니다.)"
+            }
+        }
+    }
+
     private fun switchScreen(screen: String) {
         currentScreen = screen
         selectedIds.clear()
         val isSettings = screen == "SETTINGS"
-        browserView.visibility = if (isSettings) View.GONE else View.VISIBLE
+        val isLyricsView = screen == "LYRICS_VIEW"
+        browserView.visibility = if (!isSettings && !isLyricsView) View.VISIBLE else View.GONE
+        lyricsContentView.visibility = if (isLyricsView) View.VISIBLE else View.GONE
         settingsView.visibility = if (isSettings) View.VISIBLE else View.GONE
 
         val folderActive = screen == "FOLDER" || screen == "DETAIL_FOLDER"
         val playlistActive = screen == "PLAYLIST" || screen == "DETAIL_PLAYLIST"
+        val lyricsActive = screen == "LYRICS" || screen == "LYRICS_VIEW"
         val settingsActive = screen == "SETTINGS"
 
         updateTopTabStyle(btnTabFolder, folderActive)
         updateTopTabStyle(btnTabPlaylist, playlistActive)
+        updateTopTabStyle(btnTabLyrics, lyricsActive)
         updateTopTabStyle(btnAdd, false)
         updateTopTabStyle(btnDelete, false)
         updateTopTabStyle(btnSettings, settingsActive)
 
-        if (!isSettings) {
+        if (!isSettings && !isLyricsView) {
             refreshBrowserList()
         }
     }
@@ -499,6 +545,20 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
                 tvEmpty.text = "상단 '추가' 버튼을 눌러 새 선곡을 만드세요."
+            }
+            "LYRICS" -> {
+                detailHeader.visibility = View.GONE
+                for (l in lyricsManager.lyricsList) {
+                    displayRows.add(
+                        DisplayRow(
+                            id = l.uri,
+                            title = l.name,
+                            subInfo = "",
+                            type = DisplayType.LYRICS
+                        )
+                    )
+                }
+                tvEmpty.text = "상단 '추가' 버튼을 눌러 텍스트 파일을 등록하세요."
             }
             "DETAIL_FOLDER" -> {
                 val folder = folderList.find { it.treeUri == currentDetailId }
@@ -559,7 +619,7 @@ class MainActivity : AppCompatActivity() {
         return map
     }
 
-    // ───────── A. 상단 탭바 [폴더] [선곡] [추가] [삭제] [설정] ─────────
+    // ───────── A. 상단 탭바 [폴더] [선곡] [가사] [추가] [삭제] [설정] ─────────
     private fun setupListeners() {
         btnTabFolder.setOnClickListener {
             switchScreen("FOLDER")
@@ -567,17 +627,21 @@ class MainActivity : AppCompatActivity() {
         btnTabPlaylist.setOnClickListener {
             switchScreen("PLAYLIST")
         }
+        btnTabLyrics.setOnClickListener {
+            switchScreen("LYRICS")
+        }
         btnAdd.setOnClickListener {
             when (currentScreen) {
                 "FOLDER" -> folderPickerLauncher.launch(null)
                 "PLAYLIST" -> showCreatePlaylistDialog()
+                "LYRICS" -> lyricsPickerLauncher.launch(arrayOf("text/plain", "text/*"))
                 "DETAIL_PLAYLIST" -> showAddTracksToPlaylistDialog()
-                "DETAIL_FOLDER" -> { }
+                "DETAIL_FOLDER", "LYRICS_VIEW" -> { }
                 else -> switchScreen("FOLDER")
             }
         }
         btnDelete.setOnClickListener {
-            if (currentScreen == "SETTINGS") return@setOnClickListener
+            if (currentScreen == "SETTINGS" || currentScreen == "LYRICS_VIEW") return@setOnClickListener
             if (selectedIds.isEmpty()) return@setOnClickListener
             handleDeleteSelected()
         }
@@ -659,6 +723,11 @@ class MainActivity : AppCompatActivity() {
                 val targets = selectedIds.toSet()
                 playlistList.removeAll { it.id in targets }
                 saveData()
+                selectedIds.clear()
+                refreshBrowserList()
+            }
+            "LYRICS" -> {
+                lyricsManager.deleteByUris(selectedIds.toSet(), prefs)
                 selectedIds.clear()
                 refreshBrowserList()
             }
@@ -1197,7 +1266,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyAllSizes() {
         val heightPx = dpToPx(boxHeightDp)
         val heightViews = listOf<TextView>(
-            btnTabFolder, btnTabPlaylist, btnAdd, btnDelete, btnSettings,
+            btnTabFolder, btnTabPlaylist, btnTabLyrics, btnAdd, btnDelete, btnSettings,
             btnSaveSettings
         )
         for (v in heightViews) {
@@ -1215,6 +1284,8 @@ class MainActivity : AppCompatActivity() {
             v.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxOf(10f, btnTextSizeSp * 0.9f))
         }
         tvDetailTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+        tvLyricsTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
+        tvLyricsBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, listTextSizeSp)
 
         val bottomBarLp = viewerBottomBar.layoutParams
         bottomBarLp.height = maxOf(dpToPx(38f), maxOf((heightPx * 0.95f).toInt(), dpToPx(btnTextSizeSp * 2.4f)))
@@ -1249,7 +1320,7 @@ class MainActivity : AppCompatActivity() {
             et.setTextSize(TypedValue.COMPLEX_UNIT_SP, btnTextSizeSp)
         }
 
-        val scrollView = findViewById<android.widget.ScrollView>(R.id.settingsScrollView)
+        val scrollView = findViewById<ScrollView>(R.id.settingsScrollView)
         val contentLayout = scrollView?.getChildAt(0) as? ViewGroup
         if (contentLayout != null) {
             for (i in 0 until contentLayout.childCount) {
@@ -1468,6 +1539,8 @@ class MainActivity : AppCompatActivity() {
                 playlistList.add(PlaylistItem(id, name, uris))
             }
         } catch (ex: Exception) { }
+
+        lyricsManager.load(prefs)
     }
 
     private fun hideKeyboard() {
@@ -1500,6 +1573,7 @@ class MainActivity : AppCompatActivity() {
         when (currentScreen) {
             "DETAIL_FOLDER" -> switchScreen("FOLDER")
             "DETAIL_PLAYLIST" -> switchScreen("PLAYLIST")
+            "LYRICS_VIEW" -> switchScreen("LYRICS")
             "SETTINGS" -> switchScreen(previousScreenBeforeSettings)
             else -> super.onBackPressed()
         }
