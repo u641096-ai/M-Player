@@ -3,10 +3,14 @@ package com.example.textreader
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.LineHeightSpan
 import androidx.documentfile.provider.DocumentFile
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,6 +102,78 @@ class LyricsManager(private val context: Context) {
         }.start()
     }
 
+    /**
+     * 가사 텍스트 내 빈 줄로 구분된 문단 사이에 설정된 문단간격(paragraphGapPx)을 적용한다.
+     */
+    fun formatLyricsText(rawText: String, paragraphGapPx: Int): CharSequence {
+        if (rawText.isEmpty()) return ""
+        val normalized = rawText.replace("\r\n", "\n").replace("\r", "\n")
+        val lines = normalized.split("\n")
+
+        data class ParsedLine(val text: String, val hasParagraphBreakAfter: Boolean)
+        val parsed = mutableListOf<ParsedLine>()
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            if (line.trim().isEmpty()) {
+                i++
+                continue
+            }
+            var j = i + 1
+            var sawBlank = false
+            while (j < lines.size && lines[j].trim().isEmpty()) {
+                sawBlank = true
+                j++
+            }
+            val hasNextContent = j < lines.size
+            parsed.add(ParsedLine(line, sawBlank && hasNextContent))
+            i = j
+        }
+
+        if (parsed.isEmpty()) return ""
+
+        val ssb = SpannableStringBuilder()
+        for (idx in parsed.indices) {
+            val item = parsed[idx]
+            val start = ssb.length
+            ssb.append(item.text)
+            if (idx < parsed.lastIndex) {
+                ssb.append('\n')
+            }
+            val end = ssb.length
+            if (item.hasParagraphBreakAfter && paragraphGapPx > 0) {
+                ssb.setSpan(
+                    ParagraphGapSpan(paragraphGapPx, end),
+                    start,
+                    end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+        return ssb
+    }
+
+    private class ParagraphGapSpan(
+        private val gapPx: Int,
+        private val paragraphEnd: Int
+    ) : LineHeightSpan {
+        override fun chooseHeight(
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            spanstartv: Int,
+            lineHeight: Int,
+            fm: Paint.FontMetricsInt
+        ) {
+            val isLastVisualLine = end >= paragraphEnd ||
+                (end == paragraphEnd - 1 && end < text.length && text[end] == '\n')
+            if (isLastVisualLine) {
+                fm.descent += gapPx
+                fm.bottom += gapPx
+            }
+        }
+    }
+
     private fun resolveFileName(uri: Uri): String {
         try {
             context.contentResolver.query(
@@ -119,7 +195,6 @@ class LyricsManager(private val context: Context) {
     private fun decodeTextBytes(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""
 
-        // BOM 체크
         if (bytes.size >= 3 &&
             bytes[0] == 0xEF.toByte() &&
             bytes[1] == 0xBB.toByte() &&
@@ -134,7 +209,6 @@ class LyricsManager(private val context: Context) {
             return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
         }
 
-        // UTF-8 우선 디코딩 시도 후 실패 시 MS949(EUC-KR 확장)로 폴백
         return try {
             val decoder = Charsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
