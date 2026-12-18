@@ -95,101 +95,36 @@
             android:background="#000000" />
     </LinearLayout>
 
-    <!-- 1. 메인 목록 화면 (폴더 / 선곡 / 가사 목록 공용) -->
-    <LinearLayout
+    <!-- 1. 메인 목록 화면 (폴더 / 선곡 / 가사 목록 + 상세 파일목록 전체 스크롤) -->
+    <FrameLayout
         android:id="@+id/browserView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="#FFFFFF"
-        android:orientation="vertical"
         android:visibility="visible">
 
-        <LinearLayout
-            android:id="@+id/detailHeader"
+        <ListView
+            android:id="@+id/lvMain"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:layout_height="match_parent"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:listSelector="@android:color/transparent"
+            android:paddingVertical="8dp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp">
-
-                <TextView
-                    android:id="@+id/btnDetailBack"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="12dp"
-                    android:text="← 뒤로"
-                    android:textColor="#000000" />
-
-                <TextView
-                    android:id="@+id/tvDetailTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="폴더명"
-                    android:textColor="#000000"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnSelectAll"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="10dp"
-                    android:text="전체선택"
-                    android:textColor="#000000" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#000000" />
-        </LinearLayout>
-
-        <FrameLayout
+        <TextView
+            android:id="@+id/tvEmpty"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="상단 '추가' 버튼을 눌러 폴더를 등록하세요."
+            android:textColor="#000000"
+            android:textSize="16sp" />
+    </FrameLayout>
 
-            <ListView
-                android:id="@+id/lvMain"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:divider="@null"
-                android:dividerHeight="0dp"
-                android:listSelector="@android:color/transparent"
-                android:paddingVertical="8dp" />
-
-            <TextView
-                android:id="@+id/tvEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:padding="24dp"
-                android:text="상단 '추가' 버튼을 눌러 폴더를 등록하세요."
-                android:textColor="#000000"
-                android:textSize="16sp" />
-        </FrameLayout>
-    </LinearLayout>
-
-    <!-- 2. 가사 텍스트 보기 화면 (상단 제목 고정 없이 전체 스크롤) -->
+    <!-- 2. 가사 텍스트 보기 화면 (상단 제목 고정 없이 전체 스크롤, 구분선 없음) -->
     <ScrollView
         android:id="@+id/lyricsContentView"
         android:layout_width="match_parent"
@@ -211,26 +146,19 @@
                 android:id="@+id/tvLyricsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
-                android:paddingBottom="12dp"
-                android:text="파일명"
+                android:paddingBottom="14dp"
+                android:text="[ 파일명 ]"
                 android:textColor="#000000"
                 android:textSize="17sp"
                 android:textStyle="bold" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginBottom="14dp"
-                android:background="#000000" />
 
             <TextView
                 android:id="@+id/tvLyricsBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:lineSpacingMultiplier="1.35"
                 android:text=""
                 android:textColor="#000000"
                 android:textIsSelectable="true"
@@ -501,9 +429,111 @@
                         android:layout_height="44dp"
                         android:layout_marginStart="8dp"
                         android:gravity="center"
-                        android:imeOptions="actionDone"
+                        android:imeOptions="actionNext"
                         android:includeFontPadding="false"
                         android:inputType="number"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- 7. 가사 텍스트 크기 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="7. 가사 텍스트 크기 (sp, 기본 17)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etLyricsTextSize"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:includeFontPadding="false"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- 8. 가사 줄간격 넓이 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="8. 가사 줄간격 넓이 (dp, 기본 6)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etLyricsLineSpacing"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionNext"
+                        android:includeFontPadding="false"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minHeight="0dp"
+                        android:paddingVertical="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- 9. 가사 문단간격 넓이 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="9. 가사 문단간격 넓이 (dp, 기본 16)"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/etLyricsParagraphSpacing"
+                        android:layout_width="100dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:imeOptions="actionDone"
+                        android:includeFontPadding="false"
+                        android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:minHeight="0dp"
                         android:paddingVertical="0dp"
@@ -520,11 +550,11 @@
                     android:layout_marginBottom="14dp"
                     android:background="#000000" />
 
-                <!-- 7. 키보드 단축키 -->
+                <!-- 10. 키보드 단축키 -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="7. 키보드 단축키 (재생바 ▶ ❮ ❯ ⏮ ⏭ ⇔)"
+                    android:text="10. 키보드 단축키 (재생바 ▶ ❮ ❯ ⏮ ⏭ ⇔)"
                     android:textColor="#000000"
                     android:textSize="16sp"
                     android:textStyle="bold" />
